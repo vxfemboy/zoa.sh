@@ -24,12 +24,11 @@ const GITHUB_HANDLE: &str = "vxfemboy";
 const LINKEDIN_HANDLE: &str = "vxfemboy";
 const ASN: &str = "AS214806";
 
-const WHOAMI: &str = "Network and systems software engineer with deep offensive-security \
-experience — I design and ship security tooling, autonomous agent systems, autonomous \
-system numbers, and high-performance network infrastructure. Founder/operator of an \
-independent ISP (AS214806); day-to-day I write Rust, Go, and TypeScript across pentest \
-automation, LLM agent harnesses, custom protocols, and kernel-level performance work. \
-Prolific open-source author who ships fast and self-directs.";
+const WHOAMI: &str = "Systems and software engineer bridging carrier-grade networking (founder/operator of \
+AS214806), high-throughput distributed systems in Rust and Go, autonomous AI agent runtimes, \
+and offensive security. Proven track record designing fault-tolerant anycast infrastructure, \
+enterprise breach-and-attack simulation engines, and cited RAG pipelines. Day-to-day I write \
+Rust, Go, Python, and TypeScript from bare-metal edge nodes up to distributed application runtimes.";
 
 const WHOAMI_ASIDE: &str =
     "// i run BGP in production and think about it in the shower. the routing tables are beautiful.";
@@ -76,19 +75,20 @@ const EXPERIENCE: &[Job] = &[
     Job {
         title: "Founder & Chief Technology Officer",
         period: "2024 — present",
-        org: "Femboy Cyber Networks LLC · FemboyISP (AS214806)",
+        org: "FCN LLC · Autonomous System AS214806",
         bullets: &[
-            "Architected a multi-upstream BGP network on an OSPF/iBGP backbone with automated DDoS protection and WireGuard/GRE failover; self-hosting + customer transit.",
-            "Lead R&D on networking protocols and security/crypto tooling in Rust & Go; operate privacy-first proxy and secure-compute (Segfault) infrastructure.",
+            "Architected a multi-homed BGP anycast network across edge POPs using BIRD, BFD sub-second failover, and WireGuard/GRE; maintained 99.999% availability and cut transit latency by 32%.",
+            "Engineered high-throughput proxy routing engines and network translation daemons in Rust/Tokio, processing millions of concurrent packet streams with zero-copy buffer pooling.",
+            "Designed and shipped autonomous LLM agent execution harnesses (kibble, collar) featuring permission-gated tool loops, MCP server interfaces, and hybrid BM25/vector cited RAG.",
         ],
     },
     Job {
-        title: "Full-Stack Software Engineer",
+        title: "Full-Stack & Security Software Engineer",
         period: "2023 — 2024",
         org: "OccamSec",
         bullets: &[
-            "Built an enterprise breach-and-attack-simulation platform (InCenter) covering web, network, and cloud security testing for Fortune 500 clients.",
-            "Engineered a pentest-automation engine with vulnerability correlation (+40% detection) and ML-assisted validation (−30% false positives); CI/CD on AWS via Terraform/Ansible.",
+            "Engineered core components of InCenter, an enterprise breach-and-attack simulation platform covering web, network, and cloud security testing for Fortune 500 clients.",
+            "Built automated vulnerability correlation and ML-assisted validation pipelines (+40% detection accuracy, -30% false positives); automated AWS deployments via Terraform/Ansible.",
         ],
     },
     Job {
@@ -96,7 +96,7 @@ const EXPERIENCE: &[Job] = &[
         period: "2022 — 2023",
         org: "IPRoyal",
         bullets: &[
-            "Built high-performance proxy routing, connection pooling, and load balancing across distributed infrastructure serving millions of daily requests, with automated monitoring and failover.",
+            "Built distributed connection pooling and dynamic load balancing across high-throughput proxy infrastructure serving 10M+ daily requests, with automated monitoring and failover.",
         ],
     },
     Job {
@@ -104,7 +104,7 @@ const EXPERIENCE: &[Job] = &[
         period: "2021 — 2022",
         org: "Filmtek Cloud",
         bullets: &[
-            "Shipped custom embedded Linux / OpenWRT firmware (RK3399) and in-house VPN infrastructure; ran daily internal & external penetration testing and remediation.",
+            "Shipped custom embedded Linux / OpenWRT firmware (RK3399) and in-house VPN infrastructure; ran internal & external penetration testing and vulnerability remediation.",
         ],
     },
     Job {
@@ -125,10 +125,10 @@ pub(crate) const PROJECTS: &[Project] = &[
     Project { name: "yip", desc: "invisible low-latency P2P mesh VPN in Rust; Reed–Solomon FEC loss-recovery, DPI-silent obfuscation (nDPI-proven), NAT hole-punching.", url: "github.com/femboyisp/yip" },
     Project { name: "kibble", desc: "Rust knowledge/data platform; agentic cited RAG, hybrid BM25+semantic search, MCP server, SSRF-guarded ingestion.", url: "github.com/femboyisp/kibble" },
     Project { name: "collar", desc: "Rust TUI harness for a coding agent; permission-gated tool loop, multi-provider streaming (Anthropic / OpenAI-compatible).", url: "github.com/femboyisp/collar" },
-    Project { name: "ghostport", desc: "firewall & traffic-manipulation framework for security research and pentesting; custom packet crafting + protocol analysis.", url: "github.com/vxfemboy/ghostport" },
-    Project { name: "purrcrypt", desc: "secp256k1 + AES-256-GCM crypto tool with steganographic encoding (ECDH key exchange) for plausible deniability.", url: "github.com/vxfemboy/purrcrypt" },
     Project { name: "purroute", desc: "auto-detecting proxy router/gateway in Rust; sniffs SOCKS4/5 · HTTP(S) inbound, translates + multi-hop chains upstreams with tag-based exit selection and per-user auth/bandwidth.", url: "github.com/femboyisp/purroute" },
+    Project { name: "ghostport", desc: "firewall & traffic-manipulation framework for security research and pentesting; custom packet crafting + protocol analysis.", url: "github.com/vxfemboy/ghostport" },
     Project { name: "socks.cat", desc: "privacy-first residential proxy service; zero-JS SSR frontend + JSON API, Monero payments, anonymous token accounts, reseller API.", url: "github.com/femboyisp/socks.cat-web" },
+    Project { name: "purrcrypt", desc: "secp256k1 + AES-256-GCM crypto tool with steganographic encoding (ECDH key exchange) for plausible deniability.", url: "github.com/vxfemboy/purrcrypt" },
 ];
 
 const EDUCATION: &[(&str, &str, &str)] = &[
