@@ -718,6 +718,56 @@ mod unit_tests {
             llm_mail.subtitle.as_deref(),
             Some("Integrating Summarization and Smart Triage into Bulwark Webmail")
         );
+
+        let agent_arch = posts
+            .iter()
+            .find(|p| p.slug == "autonomous-agent-architecture-distilling-codebase-knowledge")
+            .expect("agent architecture post should exist");
+        assert_eq!(agent_arch.short_title.as_deref(), Some("Authoritative Agent Context"));
+        assert_eq!(
+            agent_arch.subtitle.as_deref(),
+            Some("Turning Repository Tribal Knowledge into High-Context AI Guardrails")
+        );
+
+        let void_pkg = posts
+            .iter()
+            .find(|p| p.slug == "continuous-void-linux-packaging-automated-xbps-src-bot")
+            .expect("void packaging post should exist");
+        assert_eq!(void_pkg.short_title.as_deref(), Some("Automated xbps-src PR Bot"));
+        assert_eq!(
+            void_pkg.subtitle.as_deref(),
+            Some("GitHub Actions CI/CD for Rolling Distribution Package Updates")
+        );
+
+        let htmx_metrics = posts
+            .iter()
+            .find(|p| p.slug == "building-real-time-metrics-strips-actix-htmx")
+            .expect("htmx metrics post should exist");
+        assert_eq!(htmx_metrics.short_title.as_deref(), Some("Actix & HTMX Metrics Strips"));
+        assert_eq!(
+            htmx_metrics.subtitle.as_deref(),
+            Some("Responsive Micro-Dashboards without Heavy Frontend Frameworks")
+        );
+
+        let agent_workflow = posts
+            .iter()
+            .find(|p| p.slug == "replicating-agentic-workflows-portable-plugins-and-skills")
+            .expect("agent workflows post should exist");
+        assert_eq!(agent_workflow.short_title.as_deref(), Some("Syncing Agentic Workflows"));
+        assert_eq!(
+            agent_workflow.subtitle.as_deref(),
+            Some("Synchronizing Skills, MCP Servers, and Agent Personas via Git")
+        );
+
+        let sops_ansible = posts
+            .iter()
+            .find(|p| p.slug == "declarative-infrastructure-sops-ansible-secrets")
+            .expect("sops ansible post should exist");
+        assert_eq!(sops_ansible.short_title.as_deref(), Some("SOPS & Ansible Secrets"));
+        assert_eq!(
+            sops_ansible.subtitle.as_deref(),
+            Some("Multi-Recipient Age Encryption for Automated Cluster Provisioning")
+        );
     }
 
     #[actix_web::test]
