@@ -484,20 +484,21 @@ pub fn build_about_boxes(site: &Site) -> AboutBoxes {
     let summary = "\
 <span class=\"asm-kw\">mov</span> <span class=\"asm-reg\">rax</span>, <span class=\"asm-str\">\"about me\"</span> <span class=\"asm-comment\">; ret</span>
 
-self-taught since before i could legally drive. i live at the intersection of kernels, networking, firmware, and whatever rabbit hole i fell into this week. built an ISP, sold a company once. write Rust that would make most people uncomfortable.
+self-taught since before i could legally drive. i live at the intersection of low-level systems, networking, firmware, and whatever rabbit hole i fell into this week. built an ISP, sold a company once. write high-performance systems code across Rust, Go, C/C++, Python, and TypeScript.
 
-daily-drive mainline kernels by choice, not accident. every device i own has run linux for the last 18 years. run BGP in production and think about it in the shower.
+daily-drive mainline linux distributions by choice, not accident. every device i own has run linux for the last 18 years. run BGP in production and think about it in the shower.
 
 // i never said i was stable. the code usually is though.";
 
     let skills = "\
 top skills
-• project management
-• artificial intelligence (AI)
-• algorithm development
-• low-level / kernel / firmware
-• networking & BGP
-• Rust (uncomfortably so)
+• Rust, Go, C/C++, Python
+• TypeScript, JavaScript, WASM
+• networking & BGP anycast
+• autonomous agents & MCP
+• distributed systems & db failover
+• offensive security & crypto tooling
+• eBPF & systems programming
 
 certifications
 • Certified Boykisser License

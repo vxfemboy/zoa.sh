@@ -858,5 +858,22 @@ mod unit_tests {
             );
         }
     }
+
+    #[test]
+    fn test_about_skills_content_and_languages() {
+        let site = crate::mods::site::resolve("zoa.sh");
+        let boxes = crate::mods::about::build_about_boxes(&site);
+        let skills_text = &boxes.skills_box.large;
+        assert!(skills_text.contains("Rust, Go, C/C++, Python"));
+        assert!(skills_text.contains("TypeScript, JavaScript, WASM"));
+        assert!(!skills_text.contains("kernel"));
+        assert!(!skills_text.contains("void"));
+
+        let summary_text = &boxes.summary_box.large;
+        assert!(summary_text.contains("Rust, Go, C/C++, Python"));
+        assert!(summary_text.contains("TypeScript"));
+        assert!(!summary_text.contains("kernel"));
+        assert!(!summary_text.contains("void"));
+    }
 }
 
