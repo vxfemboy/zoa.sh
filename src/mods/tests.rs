@@ -668,6 +668,56 @@ mod unit_tests {
             anycast_drill.subtitle.as_deref(),
             Some("What Happens When You Pull the Plug on a Primary Gateway")
         );
+
+        let video_enum = posts
+            .iter()
+            .find(|p| p.slug == "distributed-video-id-enumeration-in-rust")
+            .expect("video enumeration post should exist");
+        assert_eq!(video_enum.short_title.as_deref(), Some("Distributed Video Enumerator"));
+        assert_eq!(
+            video_enum.subtitle.as_deref(),
+            Some("High-Throughput Lock-Free Key Space Traversal")
+        );
+
+        let rec_bfs = posts
+            .iter()
+            .find(|p| p.slug == "recommendation-graph-bfs-web-scale")
+            .expect("recommendation graph post should exist");
+        assert_eq!(rec_bfs.short_title.as_deref(), Some("Recommendation-Graph BFS"));
+        assert_eq!(
+            rec_bfs.subtitle.as_deref(),
+            Some("Discovering Hidden Content Graphs with Async Tokio Pipelines")
+        );
+
+        let test_cov = posts
+            .iter()
+            .find(|p| p.slug == "achieving-98-percent-test-coverage-async-distributed-systems")
+            .expect("test coverage post should exist");
+        assert_eq!(test_cov.short_title.as_deref(), Some("98% Coverage in Async Rust"));
+        assert_eq!(
+            test_cov.subtitle.as_deref(),
+            Some("Property-Based Testing and Mock Isolation for Complex Backends")
+        );
+
+        let tokio_actor = posts
+            .iter()
+            .find(|p| p.slug == "designing-tokio-actor-pipelines-lock-free-messaging")
+            .expect("tokio actor post should exist");
+        assert_eq!(tokio_actor.short_title.as_deref(), Some("Tokio Actor Pipelines"));
+        assert_eq!(
+            tokio_actor.subtitle.as_deref(),
+            Some("Replacing Mutexes with MPSC Channels for State Synchronization")
+        );
+
+        let llm_mail = posts
+            .iter()
+            .find(|p| p.slug == "building-an-llm-mail-assistant-plugin")
+            .expect("llm mail assistant post should exist");
+        assert_eq!(llm_mail.short_title.as_deref(), Some("LLM Mail Assistant Plugin"));
+        assert_eq!(
+            llm_mail.subtitle.as_deref(),
+            Some("Integrating Summarization and Smart Triage into Bulwark Webmail")
+        );
     }
 
     #[actix_web::test]
