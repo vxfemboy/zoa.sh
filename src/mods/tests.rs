@@ -875,5 +875,16 @@ mod unit_tests {
         assert!(!summary_text.contains("kernel"));
         assert!(!summary_text.contains("void"));
     }
+
+    #[test]
+    fn test_projects_page_includes_kibble_suite() {
+        let site = crate::mods::site::resolve("zoa.sh");
+        let boxes = crate::mods::projects::project_boxes(&site);
+        let all_content = boxes.iter().map(|b| b.large.clone()).collect::<Vec<_>>().join("\n");
+        assert!(all_content.contains("KIBBLE &amp; COLLAR") || all_content.contains("KIBBLE & COLLAR"));
+        assert!(all_content.contains("PURROUTE"));
+        assert!(!all_content.to_lowercase().contains("kernel"));
+        assert!(!all_content.to_lowercase().contains("void"));
+    }
 }
 
