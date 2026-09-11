@@ -808,5 +808,55 @@ mod unit_tests {
             "<category> should appear before <description> in <item>"
         );
     }
+
+    #[test]
+    fn test_resume_skills_and_kibble() {
+        let pdf = crate::mods::resume::render_pdf();
+        assert!(!pdf.is_empty(), "PDF buffer should not be empty");
+
+        let docx = crate::mods::resume::render_docx();
+        assert!(!docx.is_empty(), "DOCX buffer should not be empty");
+
+        let kibble = crate::mods::resume::PROJECTS
+            .iter()
+            .find(|p| p.name == "kibble");
+        assert!(kibble.is_some(), "PROJECTS should contain kibble");
+        let kibble = kibble.unwrap();
+        assert_eq!(
+            kibble.desc,
+            "Rust knowledge/data platform; agentic cited RAG, hybrid BM25+semantic search, MCP server, SSRF-guarded ingestion."
+        );
+        assert_eq!(kibble.url, "github.com/femboyisp/kibble");
+
+        assert!(
+            !crate::mods::resume::PROJECTS.iter().any(|p| p.name == "kirby"),
+            "PROJECTS should not contain kirby"
+        );
+
+        let languages = crate::mods::resume::SKILLS
+            .iter()
+            .find(|(k, _)| *k == "languages")
+            .map(|(_, v)| *v)
+            .expect("SKILLS should contain languages");
+
+        assert!(languages.contains("Go"), "languages should contain Go");
+        assert!(languages.contains("C/C++"), "languages should contain C/C++");
+        assert!(languages.contains("WebAssembly"), "languages should contain WebAssembly");
+        assert!(languages.contains("JavaScript"), "languages should contain JavaScript");
+
+        // Verify no references to "kernel" or "void" in SKILLS
+        for (category, skills) in crate::mods::resume::SKILLS {
+            let cat_lower = category.to_lowercase();
+            let skills_lower = skills.to_lowercase();
+            assert!(
+                !cat_lower.contains("kernel") && !skills_lower.contains("kernel"),
+                "SKILLS should not contain 'kernel': {category}: {skills}"
+            );
+            assert!(
+                !cat_lower.contains("void") && !skills_lower.contains("void"),
+                "SKILLS should not contain 'void': {category}: {skills}"
+            );
+        }
+    }
 }
 
