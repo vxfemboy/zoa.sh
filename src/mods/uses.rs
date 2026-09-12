@@ -1,51 +1,220 @@
-//! Content for the `/uses` page (uses.tech style) — the tools/setup, rendered as
-//! responsive ASCII boxes. Full voice retained.
-//!
-//! VERIFY/EDIT: editor (neovim), OS (void), and shell (zsh) are confirmed; the
-//! TERMINAL / TOOLS / HARDWARE values are best-guess defaults — set them to your
-//! real setup.
+//! A static `hyfetch` system-info block: the Void Linux logo ASCII art is
+//! transcribed verbatim (exact glyphs + exact RGB) from a real `hyfetch` run
+//! captured through a pty (its true-color `\x1b[38;2;R;G;Bm` codes parsed
+//! straight into `ART` below — not redrawn/approximated by hand). The info
+//! panel values are a specific captured snapshot, matching the original
+//! screenshot. Rendered as HTML (not a monospace `<pre>` ascii-box like the
+//! rest of the site) so the art and info panel can sit side-by-side and
+//! reflow on narrow viewports. Shared by `/about` (a box under Experience)
+//! and `/uses` (the whole page) — both render this same static snapshot;
+//! this is a vanity snapshot of Zoa's own machine, not live introspection.
 
-use crate::mods::about::section;
-use crate::mods::BoxSizes;
+const INFO: &[(&str, &str)] = &[
+    ("Host", "zoa@scratchpad"),
+    ("Machine", "Framework Laptop 13"),
+    ("Distro", "Void Linux (Musl)"),
+    ("WM", "niri (Wayland)"),
+    ("Shell", "zsh"),
+    ("Editor", "neovim"),
+    ("Terminal", "kitty"),
+    ("CPU", "AMD Ryzen 5 7640U"),
+    ("GPU", "Radeon 760M Graphics (12)"),
+    ("Memory", "32.2 GB"),
+];
 
-/// One bordered card per category.
-pub fn uses_boxes() -> Vec<BoxSizes> {
-    let cards: &[(&str, &str)] = &[
+/// The Void Linux logo, transcribed verbatim (glyph-for-glyph, color-for-
+/// color) from a real `hyfetch` run captured in a pty — see the module docs.
+/// Not a hand-drawn approximation: every segment's text and RGB below is
+/// exactly what hyfetch/neofetch emitted (`\x1b[38;2;R;G;Bm`).
+#[derive(Clone, Copy)]
+enum Tone {
+    Purple,
+    Grey,
+    Yellow,
+}
+
+impl Tone {
+    fn class(self) -> &'static str {
+        match self {
+            Tone::Purple => "hyfetch-purple",
+            Tone::Grey => "hyfetch-grey",
+            Tone::Yellow => "hyfetch-yellow",
+        }
+    }
+}
+
+type Seg = (&'static str, Tone);
+
+const ART: &[&[Seg]] = &[
+    &[(
+        "                        ..........                        ",
+        Tone::Purple,
+    )],
+    &[(
+        "                   .::::::::::::::::::..                  ",
+        Tone::Purple,
+    )],
+    &[(
+        "               ..:::::::::::::::::::::::::.               ",
+        Tone::Purple,
+    )],
+    &[(
+        "                '::::::::::::::::::::::::::::.            ",
+        Tone::Purple,
+    )],
+    &[(
+        "                  ':::::''      '':::::::::::::.          ",
+        Tone::Purple,
+    )],
+    &[
+        ("         ..         ", Tone::Grey),
+        ("'                '':::::::::.         ", Tone::Purple),
+    ],
+    &[
+        ("        .||.                            ", Tone::Grey),
+        ("':::::::::        ", Tone::Purple),
+    ],
+    &[
+        ("       .|||||.                            ", Tone::Grey),
+        ("'::::::::       ", Tone::Purple),
+    ],
+    &[
+        ("      .|||||||:                             ", Tone::Grey),
+        ("::::::::      ", Tone::Purple),
+    ],
+    &[
+        ("      |||||||:          ", Tone::Grey),
+        (".::::::::.           ::::::::     ", Tone::Purple),
+    ],
+    &[
+        (" ######", Tone::Yellow),
+        ("||||||'   ", Tone::Grey),
+        ("##^ v##########v", Tone::Yellow),
+        ("::. ", Tone::Purple),
+        ("#####  #############v", Tone::Yellow),
+    ],
+    &[
+        ("  ######", Tone::Yellow),
+        ("||||| ", Tone::Grey),
+        ("##^ v####", Tone::Yellow),
+        ("::::::", Tone::Purple),
+        ("####v", Tone::Yellow),
+        ("::", Tone::Purple),
+        ("#####  #####", Tone::Yellow),
+        (":::::", Tone::Purple),
+        ("#####", Tone::Yellow),
+    ],
+    &[
+        ("   ######", Tone::Yellow),
+        ("||", Tone::Grey),
+        ("##^   #####", Tone::Yellow),
+        ("::::::", Tone::Purple),
+        ("#####", Tone::Yellow),
+        ("::", Tone::Purple),
+        ("#####  #####", Tone::Yellow),
+        (":::::", Tone::Purple),
+        ("######", Tone::Yellow),
+    ],
+    &[
+        ("    ######^", Tone::Yellow),
+        ("||    ", Tone::Grey),
+        ("#####", Tone::Yellow),
+        (":::::", Tone::Purple),
+        ("####^", Tone::Yellow),
+        ("::", Tone::Purple),
+        ("#####  #####", Tone::Yellow),
+        (":::::", Tone::Purple),
+        ("#####^ ", Tone::Yellow),
+    ],
+    &[
+        ("     ##^", Tone::Yellow),
+        ("|||||    ", Tone::Grey),
+        ("^###########^", Tone::Yellow),
+        (":::", Tone::Purple),
+        ("#####  ##############^   ", Tone::Yellow),
+    ],
+    &[
+        ("      |||||||:          ", Tone::Grey),
+        ("'::::::::'          .::::::::     ", Tone::Purple),
+    ],
+    &[
+        ("      '|||||||:                            ", Tone::Grey),
+        (".::::::::'     ", Tone::Purple),
+    ],
+    &[
+        ("       '|||||||:.                           ", Tone::Grey),
+        ("'::::::       ", Tone::Purple),
+    ],
+    &[
+        ("        '||||||||:.                           ", Tone::Grey),
+        ("':::        ", Tone::Purple),
+    ],
+    &[
         (
-            "EDITOR",
-            "neovim. a lua config i've rewritten more times than i'd like to admit -- treesitter, lsp, the usual. if it isn't modal i don't want it.",
+            "         ':|||||||||.                .          ",
+            Tone::Grey,
         ),
-        (
-            "OS / KERNEL",
-            "void linux. runit, not systemd. mainline kernels by choice, not accident -- built from source with hand-applied patches. ~18 years on linux across pretty much every device i own.",
-        ),
-        (
-            "SHELL",
-            "zsh -- a config that's mostly borrowed and partially understood. fzf wired into everything.",
-        ),
-        (
-            "TERMINAL",
-            "foot on wayland, tmux to keep the sessions alive.",
-        ),
-        (
-            "TOOLS",
-            "• ripgrep / fd / fzf for moving fast\n\
-             • bat / eza because plain is boring\n\
-             • git, obviously\n\
-             • wireshark when packets misbehave, tcpdump when wireshark is overkill\n\
-             • bgpq / bird when the routes do",
-        ),
-        (
-            "HARDWARE",
-            "whatever runs linux best. i've daily-driven more machines than i can count; the constant is they all boot to a tty first.",
-        ),
-        (
-            "NETWORK / HOMELAB",
-            "i run an ISP, so the \"homelab\" is just production. BGP, fiber, a rack of switches that's genuinely beautiful and i'm very normal about. the routing tables spark joy.",
-        ),
-    ];
-    cards
-        .iter()
-        .map(|(title, body)| section(title, body))
-        .collect()
+        ("'         ", Tone::Purple),
+    ],
+    &[(
+        "           '|||||||||||:...    ...:||||.                  ",
+        Tone::Grey,
+    )],
+    &[(
+        "             ':||||||||||||||||||||||||||.                ",
+        Tone::Grey,
+    )],
+    &[(
+        "                ':|||||||||||||||||||||||''               ",
+        Tone::Grey,
+    )],
+    &[(
+        "                   '':||||||||||||||:''                   ",
+        Tone::Grey,
+    )],
+    &[(
+        "                          ''''''                          ",
+        Tone::Grey,
+    )],
+];
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+pub fn uses_html() -> String {
+    let mut art = String::from("<pre class=\"hyfetch-art\">");
+    for line in ART {
+        for (text, tone) in *line {
+            art.push_str(&format!(
+                "<span class=\"{}\">{}</span>",
+                tone.class(),
+                esc(text)
+            ));
+        }
+        art.push('\n');
+    }
+    art.push_str("</pre>");
+
+    let mut info = String::from("<div class=\"hyfetch-info\">");
+    for (label, value) in INFO {
+        info.push_str(&format!(
+            "<div class=\"hyfetch-row\"><span class=\"hyfetch-label\">{}</span> <span class=\"hyfetch-dash\">-</span> <span class=\"hyfetch-value\">{}</span></div>",
+            esc(label),
+            esc(value)
+        ));
+    }
+    info.push_str("</div>");
+
+    format!(
+        "<div class=\"hyfetch-prompt\">\
+         <span class=\"hyfetch-user\">zoa</span> \
+         <span class=\"hyfetch-path\">~</span> \
+         <span class=\"hyfetch-heart\">❤</span> \
+         <span class=\"hyfetch-cmd\">uses</span></div>\
+         <div class=\"hyfetch-inner\">{}{}</div>",
+        art, info
+    )
 }

@@ -963,3 +963,84 @@ html { scroll-behavior: smooth; }
     background: #33aaff;
     color: #000;
 }
+
+/* hyfetch box — /about (under Experience) and /uses (whole page). Same
+   ascii-frame pattern as search/resume widgets, not a server-rendered
+   fixed-width ascii box, so the art + info panel can wrap on narrow screens. */
+.hyfetch-box {
+    position: relative;
+    background: rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 1.1em 1.2em;
+}
+
+.hyfetch-prompt {
+    font-size: 0.9em;
+    margin-bottom: 0.8em;
+}
+
+.hyfetch-user { color: #98c379; }
+.hyfetch-path { color: #33aaff; }
+.hyfetch-branch { color: #888; }
+.hyfetch-clean { color: #98c379; }
+.hyfetch-heart { color: #ff6b6b; }
+.hyfetch-cmd { color: #56b6c2; }
+
+.hyfetch-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2em;
+    align-items: flex-start;
+}
+
+.hyfetch-art {
+    margin: 0;
+    line-height: 1.15;
+    font-size: 0.5em;
+    white-space: pre;
+    flex: 0 0 auto;
+}
+
+/* Exact RGB captured from a real `hyfetch` run's `\x1b[38;2;R;G;Bm` codes —
+   see src/mods/hyfetch.rs. */
+.hyfetch-purple { color: rgb(157, 89, 210); }
+.hyfetch-grey { color: rgb(119, 119, 119); }
+.hyfetch-yellow { color: rgb(252, 244, 49); }
+
+.hyfetch-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+    flex: 1 1 260px;
+    min-width: 0;
+    align-self: center;
+}
+
+.hyfetch-row {
+    display: flex;
+    gap: 0.5em;
+    font-size: 0.9em;
+}
+
+.hyfetch-label {
+    color: #33aaff;
+    font-weight: bold;
+    min-width: 6.5em;
+    flex: 0 0 auto;
+}
+
+.hyfetch-dash {
+    color: #666;
+    flex: 0 0 auto;
+}
+
+.hyfetch-value {
+    color: #e0e0e0;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+@media (max-width: 700px) {
+    .hyfetch-art { font-size: 0.6em; }
+}

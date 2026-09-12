@@ -80,6 +80,16 @@
                     <div class="exp-box">{{ experience_box_mobile | safe }}</div>
                 </div>
                 </div>
+
+                <div class="ascii-box hyfetch-box">
+                    <div class="ascii-frame" aria-hidden="true">
+                        <span class="ascii-frame-h ascii-frame-top">╔<span class="ascii-frame-fill"></span>╗</span>
+                        <span class="ascii-frame-v ascii-frame-left"></span>
+                        <span class="ascii-frame-v ascii-frame-right"></span>
+                        <span class="ascii-frame-h ascii-frame-bottom">╚<span class="ascii-frame-fill"></span>╝</span>
+                    </div>
+                    {{ hyfetch_html | safe }}
+                </div>
             </div>
 
             <div class="ascii-sidebar">

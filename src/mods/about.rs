@@ -510,7 +510,6 @@ certifications
 • linkedin: <a href=\"https://www.linkedin.com/in/vxfemboy\" target=\"_blank\" rel=\"noopener\">in/vxfemboy</a>
 • email: <a href=\"mailto:{email}\">{email}</a>
 
-• uses: <a href=\"/uses\">/uses</a>
 • now: <a href=\"/now\">/now</a>";
 
     let summary = site.apply(summary);

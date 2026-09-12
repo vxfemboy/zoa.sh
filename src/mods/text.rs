@@ -103,6 +103,18 @@ fn class_ansi(class: &str) -> Option<&'static str> {
         "md-comment" => "\x1b[38;2;107;116;130m",           // comment grey
         "exp-role" => "\x1b[38;2;171;178;191m",             // light gray
         "exp-toggle" => "\x1b[38;2;198;120;221m",
+        // hyfetch box (/about, /uses) — exact RGB captured from the real
+        // `hyfetch` run, see src/mods/uses.rs.
+        "hyfetch-purple" => "\x1b[38;2;157;89;210m",
+        "hyfetch-grey" => "\x1b[38;2;119;119;119m",
+        "hyfetch-yellow" => "\x1b[38;2;252;244;49m",
+        "hyfetch-user" | "hyfetch-clean" => "\x1b[38;2;152;195;121m", // #98c379
+        "hyfetch-path" | "hyfetch-label" => "\x1b[38;2;51;170;255m",  // #33aaff
+        "hyfetch-branch" => "\x1b[38;2;136;136;136m",                 // #888
+        "hyfetch-heart" => "\x1b[38;2;255;107;107m",                  // #ff6b6b
+        "hyfetch-cmd" => "\x1b[38;2;86;182;194m",                     // #56b6c2
+        "hyfetch-dash" => "\x1b[38;2;102;102;102m",                   // #666
+        "hyfetch-value" => "\x1b[38;2;224;224;224m",                  // #e0e0e0
         _ => return None,
     })
 }
@@ -172,6 +184,14 @@ fn format_element(
         return;
     }
 
+    // Decorative CSS-drawn box border (╔═╗ corner glyphs via `.ascii-frame`
+    // spans, used by the search/resume/hyfetch widgets) — purely visual,
+    // `aria-hidden` in the DOM; skip it entirely rather than leak stray
+    // border characters into the plaintext view.
+    if classes.split_whitespace().any(|c| c.starts_with("ascii-frame")) {
+        return;
+    }
+
     // The profile portrait is colored HTML spans; emit its precomputed truecolor
     // ANSI half-block version instead of recoloring per CSS.
     if classes.split_whitespace().any(|c| c == "profile-art") {
@@ -187,7 +207,10 @@ fn format_element(
     // Experience-box rows: each on its own line, preserving significant
     // whitespace (border ║, column padding, inter-span spaces) which the generic
     // recursion would trim. curl shows all bios regardless of collapsed state.
-    if classes.split_whitespace().any(|c| c == "exp-row") {
+    if classes
+        .split_whitespace()
+        .any(|c| c == "exp-row" || c == "hyfetch-row" || c == "hyfetch-prompt")
+    {
         emit_tree_line(element, output);
         return;
     }
