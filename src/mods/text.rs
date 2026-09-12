@@ -115,6 +115,8 @@ fn class_ansi(class: &str) -> Option<&'static str> {
         "hyfetch-cmd" => "\x1b[38;2;86;182;194m",                     // #56b6c2
         "hyfetch-dash" => "\x1b[38;2;102;102;102m",                   // #666
         "hyfetch-value" => "\x1b[38;2;224;224;224m",                  // #e0e0e0
+        // now-box (/about) — mirrors hyfetch-path's blue for the section labels.
+        "now-section-title" => "\x1b[38;2;51;170;255m",               // #33aaff
         _ => return None,
     })
 }

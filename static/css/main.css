@@ -1042,5 +1042,42 @@ html { scroll-behavior: smooth; }
 }
 
 @media (max-width: 700px) {
-    .hyfetch-art { font-size: 0.6em; }
+    .hyfetch-art { font-size: 0.5em; }
+}
+
+.now-box {
+    position: relative;
+    background: rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    box-sizing: border-box;
+    padding: 1.1em 1.2em;
+}
+
+.now-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5em;
+    align-items: flex-start;
+}
+
+.now-content {
+    flex: 1 1 260px;
+    min-width: 0;
+    font-size: 0.85em;
+    color: #999;
+}
+
+.now-section {
+    margin-top: 0.9em;
+}
+
+.now-section-title {
+    margin: 0 0 0.3em;
+    font-size: 1em;
+    color: #33aaff;
+}
+
+.now-section p {
+    margin: 0 0 0.5em;
+    color: #ccc;
 }

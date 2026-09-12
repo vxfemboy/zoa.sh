@@ -508,9 +508,7 @@ certifications
 • github: <a href=\"https://github.com/vxfemboy\" target=\"_blank\" rel=\"noopener\">vxfemboy</a>
 • x: <a href=\"https://x.com/vxfemboy\" target=\"_blank\" rel=\"noopener\">vxfemboy</a>
 • linkedin: <a href=\"https://www.linkedin.com/in/vxfemboy\" target=\"_blank\" rel=\"noopener\">in/vxfemboy</a>
-• email: <a href=\"mailto:{email}\">{email}</a>
-
-• now: <a href=\"/now\">/now</a>";
+• email: <a href=\"mailto:{email}\">{email}</a>";
 
     let summary = site.apply(summary);
     let skills = site.apply(skills);

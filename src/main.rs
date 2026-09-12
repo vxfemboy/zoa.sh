@@ -489,6 +489,7 @@ async fn about(
     ctx.insert("skills_box", &about.skills_box);
     ctx.insert("links_box", &about.links_box);
     ctx.insert("hyfetch_html", &mods::uses::uses_html());
+    ctx.insert("now_html", &mods::now::now_html(&site));
     ctx.insert("debug", &config.debug);
     ctx.insert("base_url", &site.base_url);
     ctx.insert("canonical", &format!("{}{}", site.base_url, "/about"));
