@@ -116,7 +116,7 @@ fn class_ansi(class: &str) -> Option<&'static str> {
         "hyfetch-dash" => "\x1b[38;2;102;102;102m",                   // #666
         "hyfetch-value" => "\x1b[38;2;224;224;224m",                  // #e0e0e0
         // now-box (/about) — mirrors hyfetch-path's blue for the section labels.
-        "now-section-title" => "\x1b[38;2;51;170;255m",               // #33aaff
+        "now-section-title" => "\x1b[38;2;51;170;255m", // #33aaff
         _ => return None,
     })
 }
@@ -190,7 +190,10 @@ fn format_element(
     // spans, used by the search/resume/hyfetch widgets) — purely visual,
     // `aria-hidden` in the DOM; skip it entirely rather than leak stray
     // border characters into the plaintext view.
-    if classes.split_whitespace().any(|c| c.starts_with("ascii-frame")) {
+    if classes
+        .split_whitespace()
+        .any(|c| c.starts_with("ascii-frame"))
+    {
         return;
     }
 

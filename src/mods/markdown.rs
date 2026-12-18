@@ -643,7 +643,8 @@ i run [AS214806](https://bgp.tools/as/214806) (femboy cyber networks llc). i ann
         assert!(!excerpt.contains("<div"));
         assert!(!excerpt.contains("<img"));
         assert!(!excerpt.contains("WTF Namecheap"));
-        assert!(excerpt.starts_with("i run AS214806 (femboy cyber networks llc). i announce 94.156.238.0/24"));
+        assert!(excerpt
+            .starts_with("i run AS214806 (femboy cyber networks llc). i announce 94.156.238.0/24"));
     }
 
     #[test]
@@ -712,7 +713,10 @@ Post content
         let (fm, _) = parse_frontmatter(content);
         assert_eq!(fm.get("title"), Some(&"My Quoted Title".to_string()));
         assert_eq!(fm.get("short_title"), Some(&"Short Title".to_string()));
-        assert_eq!(fm.get("subtitle"), Some(&"An interesting subtitle".to_string()));
+        assert_eq!(
+            fm.get("subtitle"),
+            Some(&"An interesting subtitle".to_string())
+        );
         assert_eq!(fm.get("date"), Some(&"2024-12-28".to_string()));
 
         let post_with_short = MarkdownPost {

@@ -9,7 +9,9 @@ use crate::mods::{BoxSizes, Site};
 const UPDATED: &str = "june 2026";
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 /// Renders one paragraph's lines as `<p>`/`<br>`, leaving inline `<a>` tags

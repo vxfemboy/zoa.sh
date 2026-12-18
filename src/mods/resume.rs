@@ -11,7 +11,7 @@
 
 use docx_rs::{Docx, Paragraph, Run, RunFonts};
 use printpdf::*;
-use std::io::{BufWriter, Cursor};
+use std::io::Cursor;
 
 // ── content (from Resume.dc.html) ───────────────────────────────────────────
 
@@ -169,26 +169,13 @@ const PAGE_W: f32 = 215.9; // US Letter
 const PAGE_H: f32 = 279.4;
 const MARGIN: f32 = 12.7; // 0.5in, matching the design's doc-page margin
 
-/// Decoded once from `static/resume-assets/*-icon.png` (solid black
-/// background matching the resume's page, so no alpha channel is needed).
+/// An icon from `static/resume-assets/*-icon.png` (solid black background
+/// matching the resume's page, so no alpha channel is needed), registered
+/// once with the document and placed by id wherever it is drawn.
 struct LoadedIcon {
     w: u32,
     h: u32,
-    rgb: Vec<u8>,
-}
-
-fn load_icon(path: &str) -> LoadedIcon {
-    // `::image` (absolute crate path): `printpdf::*` glob-imports its own
-    // `image` submodule, which would otherwise shadow the `image` crate.
-    let img = ::image::open(path)
-        .unwrap_or_else(|e| panic!("failed to load resume icon {path}: {e}"))
-        .to_rgb8();
-    let (w, h) = img.dimensions();
-    LoadedIcon {
-        w,
-        h,
-        rgb: img.into_raw(),
-    }
+    id: XObjectId,
 }
 
 enum RightPart<'a> {
@@ -196,31 +183,31 @@ enum RightPart<'a> {
     Icon(&'a LoadedIcon),
 }
 
+fn rgb(c: Rgb32) -> Color {
+    Color::Rgb(Rgb::new(c.0, c.1, c.2, None))
+}
+
 struct PdfWriter {
-    doc: PdfDocumentReference,
-    layer: PdfLayerReference,
-    font: IndirectFontRef,
+    doc: PdfDocument,
+    pages: Vec<PdfPage>,
+    ops: Vec<Op>,
+    font: FontId,
     y: f32,
     width: f32,
 }
 
 impl PdfWriter {
     fn new() -> Self {
-        let (doc, page, layer) = PdfDocument::new(
-            "Zoa Hickenlooper - Resume",
-            Mm(PAGE_W),
-            Mm(PAGE_H),
-            "Layer 1",
-        );
+        let mut doc = PdfDocument::new("Zoa Hickenlooper - Resume");
         let font_bytes = std::fs::read("static/fonts/DepartureMono-Regular.otf")
             .expect("Departure Mono font asset missing");
-        let font = doc
-            .add_external_font(Cursor::new(font_bytes))
-            .expect("failed to embed Departure Mono");
-        let layer_ref = doc.get_page(page).get_layer(layer);
+        let parsed = ParsedFont::from_bytes(&font_bytes, 0, &mut Vec::new())
+            .expect("failed to parse Departure Mono");
+        let font = doc.add_font(&parsed);
         let mut w = Self {
             doc,
-            layer: layer_ref,
+            pages: Vec::new(),
+            ops: Vec::new(),
             font,
             y: PAGE_H - MARGIN,
             width: PAGE_W - 2.0 * MARGIN,
@@ -229,21 +216,58 @@ impl PdfWriter {
         w
     }
 
+    fn load_icon(&mut self, path: &str) -> LoadedIcon {
+        // `::image` (absolute crate path): `printpdf::*` glob-imports its own
+        // `image` submodule, which would otherwise shadow the `image` crate.
+        let img = ::image::open(path)
+            .unwrap_or_else(|e| panic!("failed to load resume icon {path}: {e}"))
+            .to_rgb8();
+        let (w, h) = img.dimensions();
+        let raw = RawImage {
+            pixels: RawImageData::U8(img.into_raw()),
+            width: w as usize,
+            height: h as usize,
+            data_format: RawImageFormat::RGB8,
+            tag: Vec::new(),
+        };
+        let id = self.doc.add_image(&raw);
+        LoadedIcon { w, h, id }
+    }
+
     fn fill_bg(&mut self) {
-        self.layer
-            .set_fill_color(Color::Rgb(Rgb::new(BG.0, BG.1, BG.2, None)));
-        let rect =
-            Rect::new(Mm(0.0), Mm(0.0), Mm(PAGE_W), Mm(PAGE_H)).with_mode(path::PaintMode::Fill);
-        self.layer.add_rect(rect);
+        self.ops.push(Op::SetFillColor { col: rgb(BG) });
+        let mut rectangle = Rect::from_xywh(Pt(0.0), Pt(0.0), Mm(PAGE_W).into(), Mm(PAGE_H).into());
+        // 0.13 rects default to no paint mode (`n`), which draws nothing.
+        rectangle.mode = Some(PaintMode::Fill);
+        self.ops.push(Op::DrawRectangle { rectangle });
     }
 
     fn ensure_room(&mut self, needed: f32) {
         if self.y - needed < MARGIN {
-            let (page, layer) = self.doc.add_page(Mm(PAGE_W), Mm(PAGE_H), "Layer 1");
-            self.layer = self.doc.get_page(page).get_layer(layer);
+            let ops = std::mem::take(&mut self.ops);
+            self.pages.push(PdfPage::new(Mm(PAGE_W), Mm(PAGE_H), ops));
             self.y = PAGE_H - MARGIN;
             self.fill_bg();
         }
+    }
+
+    /// One colored run of text with its baseline starting at (x_mm, y_mm).
+    fn put_text(&mut self, s: &str, size: f32, x_mm: f32, y_mm: f32, color: Rgb32) {
+        self.ops.extend([
+            Op::StartTextSection,
+            Op::SetFillColor { col: rgb(color) },
+            Op::SetFont {
+                font: PdfFontHandle::External(self.font.clone()),
+                size: Pt(size),
+            },
+            Op::SetTextCursor {
+                pos: Point::new(Mm(x_mm), Mm(y_mm)),
+            },
+            Op::ShowText {
+                items: vec![TextItem::Text(s.to_string())],
+            },
+            Op::EndTextSection,
+        ]);
     }
 
     fn char_w(&self, size: f32) -> f32 {
@@ -265,10 +289,7 @@ impl PdfWriter {
         let cw = self.char_w(size);
         let mut x = MARGIN;
         for (text, color) in segments {
-            self.layer
-                .set_fill_color(Color::Rgb(Rgb::new(color.0, color.1, color.2, None)));
-            self.layer
-                .use_text(*text, size, Mm(x), Mm(self.y), &self.font);
+            self.put_text(text, size, x, self.y, *color);
             x += text.chars().count() as f32 * cw;
         }
         self.y -= self.line_h(size);
@@ -284,21 +305,11 @@ impl PdfWriter {
         let cw = self.char_w(size);
         let mut x = MARGIN;
         for (text, color) in left {
-            self.layer
-                .set_fill_color(Color::Rgb(Rgb::new(color.0, color.1, color.2, None)));
-            self.layer
-                .use_text(*text, size, Mm(x), Mm(self.y), &self.font);
+            self.put_text(text, size, x, self.y, *color);
             x += text.chars().count() as f32 * cw;
         }
         let right_x = MARGIN + self.width - right.chars().count() as f32 * cw;
-        self.layer.set_fill_color(Color::Rgb(Rgb::new(
-            right_color.0,
-            right_color.1,
-            right_color.2,
-            None,
-        )));
-        self.layer
-            .use_text(right, size, Mm(right_x), Mm(self.y), &self.font);
+        self.put_text(right, size, right_x, self.y, right_color);
         self.y -= self.line_h(size);
     }
 
@@ -312,28 +323,17 @@ impl PdfWriter {
         let scale = height_mm / native_h_mm;
         let width_mm = height_mm * aspect;
         let y_mm = self.y - (height_mm - size * PT_TO_MM) / 2.0 - size * PT_TO_MM * 0.15;
-        let xobject = ImageXObject {
-            width: Px(icon.w as usize),
-            height: Px(icon.h as usize),
-            color_space: ColorSpace::Rgb,
-            bits_per_component: ColorBits::Bit8,
-            interpolate: true,
-            image_data: icon.rgb.clone(),
-            image_filter: None,
-            smask: None,
-            clipping_bbox: None,
-        };
-        Image::from(xobject).add_to_layer(
-            self.layer.clone(),
-            ImageTransform {
-                translate_x: Some(Mm(x_mm)),
-                translate_y: Some(Mm(y_mm)),
+        self.ops.push(Op::UseXobject {
+            id: icon.id.clone(),
+            transform: XObjectTransform {
+                translate_x: Some(Mm(x_mm).into()),
+                translate_y: Some(Mm(y_mm).into()),
                 scale_x: Some(scale),
                 scale_y: Some(scale),
                 dpi: Some(dpi),
                 ..Default::default()
             },
-        );
+        });
         width_mm
     }
 
@@ -345,18 +345,14 @@ impl PdfWriter {
             .iter()
             .map(|p| match p {
                 RightPart::Text(s, _) => s.chars().count() as f32 * cw,
-                RightPart::Icon(icon) => {
-                    (size * PT_TO_MM * 1.15) * (icon.w as f32 / icon.h as f32)
-                }
+                RightPart::Icon(icon) => (size * PT_TO_MM * 1.15) * (icon.w as f32 / icon.h as f32),
             })
             .sum();
         let mut x = MARGIN + self.width - total;
         for part in parts {
             match part {
                 RightPart::Text(s, color) => {
-                    self.layer
-                        .set_fill_color(Color::Rgb(Rgb::new(color.0, color.1, color.2, None)));
-                    self.layer.use_text(*s, size, Mm(x), Mm(self.y), &self.font);
+                    self.put_text(s, size, x, self.y, *color);
                     x += s.chars().count() as f32 * cw;
                 }
                 RightPart::Icon(icon) => {
@@ -408,20 +404,17 @@ impl PdfWriter {
 
     fn emit_indented(&mut self, s: &str, size: f32, indent: f32, color: Rgb32) {
         self.ensure_room(self.line_h(size));
-        self.layer
-            .set_fill_color(Color::Rgb(Rgb::new(color.0, color.1, color.2, None)));
-        self.layer
-            .use_text(s, size, Mm(MARGIN + indent), Mm(self.y), &self.font);
+        self.put_text(s, size, MARGIN + indent, self.y, color);
         self.y -= self.line_h(size);
     }
 
-    fn finish(self) -> Vec<u8> {
-        let mut buf = Vec::new();
-        {
-            let mut writer = BufWriter::new(&mut buf);
-            self.doc.save(&mut writer).unwrap();
-        }
-        buf
+    fn finish(mut self) -> Vec<u8> {
+        let ops = std::mem::take(&mut self.ops);
+        self.pages.push(PdfPage::new(Mm(PAGE_W), Mm(PAGE_H), ops));
+        let pages = std::mem::take(&mut self.pages);
+        self.doc
+            .with_pages(pages)
+            .save(&PdfSaveOptions::default(), &mut Vec::new())
     }
 }
 
@@ -445,8 +438,8 @@ pub fn render_pdf() -> Vec<u8> {
     w.text(NAME, 19.0, INK);
     w.text(TAGLINE, 8.7, DIM2);
     w.gap(1.5);
-    let gh_icon = load_icon("static/resume-assets/github-icon.png");
-    let li_icon = load_icon("static/resume-assets/linkedin-icon.png");
+    let gh_icon = w.load_icon("static/resume-assets/github-icon.png");
+    let li_icon = w.load_icon("static/resume-assets/linkedin-icon.png");
 
     w.row(&[], &format!("{} · {}", EMAIL, PHONE), DIM, 8.0);
     w.right_mixed(
@@ -479,9 +472,7 @@ pub fn render_pdf() -> Vec<u8> {
     let label_w = 29.0;
     for (label, value) in SKILLS {
         w.ensure_room(w.line_h(8.5));
-        w.layer
-            .set_fill_color(Color::Rgb(Rgb::new(CYAN.0, CYAN.1, CYAN.2, None)));
-        w.layer.use_text(*label, 8.5, Mm(MARGIN), Mm(w.y), &w.font);
+        w.put_text(label, 8.5, MARGIN, w.y, CYAN);
         let saved_y = w.y;
         let cw = w.char_w(8.5);
         let max_chars = ((w.width - label_w) / cw).floor() as usize;
@@ -505,10 +496,7 @@ pub fn render_pdf() -> Vec<u8> {
             if i > 0 {
                 w.ensure_room(w.line_h(8.5));
             }
-            w.layer
-                .set_fill_color(Color::Rgb(Rgb::new(DIM.0, DIM.1, DIM.2, None)));
-            w.layer
-                .use_text(line.as_str(), 8.5, Mm(MARGIN + label_w), Mm(w.y), &w.font);
+            w.put_text(line, 8.5, MARGIN + label_w, w.y, DIM);
             w.y -= w.line_h(8.5);
         }
     }

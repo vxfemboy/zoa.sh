@@ -573,7 +573,7 @@ async fn card_page(
     ctx.insert("navigation_box", &context.navigation_box);
     ctx.insert("footer_box", &context.footer_box);
     ctx.insert("stars", &context.stars);
-    ctx.insert(key, &boxes);
+    ctx.insert(key.to_string(), &boxes);
     ctx.insert("debug", &config.debug);
     ctx.insert("base_url", &site.base_url);
     ctx.insert("canonical", &format!("{}{}", site.base_url, path));
@@ -690,7 +690,7 @@ async fn main() -> Result<(), AppError> {
     }
 
     // Initialize Tera templates
-    let tera = Tera::new("templates/**/*")?;
+    let tera = mods::template_builder::build_tera()?;
 
     // Initialize cache with configuration
     let cache = web::Data::new(BoxCache::with_options(
