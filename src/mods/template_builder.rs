@@ -1,6 +1,20 @@
 use crate::mods::{PageContext, Star};
 use tera::Context;
 
+/// Load every template under `templates/`, plus the filters tera 1.x had
+/// built in that the templates still use (`json_encode`, dropped in 2.x).
+pub fn build_tera() -> Result<tera::Tera, tera::Error> {
+    let mut tera = tera::Tera::new();
+    tera.register_filter(
+        "json_encode",
+        |v: tera::Value, _: tera::Kwargs, _: &tera::State| {
+            serde_json::to_string(&v).unwrap_or_else(|_| "null".to_string())
+        },
+    );
+    tera.load_from_glob("templates/**/*")?;
+    Ok(tera)
+}
+
 pub struct TemplateContextBuilder {
     context: Context,
 }

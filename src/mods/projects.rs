@@ -19,6 +19,21 @@ pub fn project_boxes(site: &Site) -> Vec<BoxSizes> {
              • <a href=\"/post/anycast-resilience-when-an-edge-pop-vanishes\">what happens when an edge POP vanishes</a>",
         ),
         (
+            "PURROUTE & PROXY INFRASTRUCTURE",
+            "auto-detecting multi-hop proxy router & residential gateway. · live\n\n\
+             sniffs inbound protocols (SOCKS4/5, HTTP/HTTPS), translates, and multi-hop chains across residential upstreams. features tag-based exit node selection, bandwidth quotas, and automated Monero billing integration.\n\n\
+             stack: rust · tokio · socks5 · anycast · monero\n\
+             → <a href=\"https://github.com/femboyisp/purroute\" target=\"_blank\" rel=\"noopener\">github.com/femboyisp/purroute</a>",
+        ),
+        (
+            "KIBBLE & COLLAR (AGENTIC SUITE)",
+            "autonomous coding agent harness & cited RAG knowledge engine. · live\n\n\
+             kibble delivers hybrid BM25 + semantic vector search with citation verification, MCP server endpoints, and SSRF-guarded scraping. collar provides a terminal TUI tool-execution harness with strict permission gating.\n\n\
+             stack: rust · mcp · tokio · llm · rag\n\
+             → <a href=\"https://github.com/femboyisp/kibble\" target=\"_blank\" rel=\"noopener\">github.com/femboyisp/kibble</a>\n\
+             → <a href=\"https://github.com/femboyisp/collar\" target=\"_blank\" rel=\"noopener\">github.com/femboyisp/collar</a>",
+        ),
+        (
             "ZOA.SH",
             "the site you're looking at right now. · rust + wasm\n\n\
              actix-web rendering responsive ascii boxes, a wasm cat that chases your cursor, a markdown blog with syntax highlighting, and a curl/ansi mode -- run `curl {domain}` and the whole site renders in your terminal. the pfp is my github avatar converted to truecolor half-block ansi, from source.\n\n\

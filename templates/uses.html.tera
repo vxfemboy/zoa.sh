@@ -4,19 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Uses - vxfemboy</title>
-    <meta name="description" content="The tools, editor, OS, and setup vxfemboy (Zoa Hickenlooper) actually uses.">
+    <meta name="description" content="vxfemboy's (Zoa Hickenlooper) hyfetch output — Void Linux, niri, and the rest of the setup.">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ canonical }}">
     <meta property="og:title" content="Uses - vxfemboy">
-    <meta property="og:description" content="neovim · void linux · zsh · the setup">
+    <meta property="og:description" content="void linux · niri · zsh · hyfetch">
     <meta property="og:image" content="{{ og_image }}">
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Uses - vxfemboy">
-    <meta name="twitter:description" content="neovim · void linux · zsh · the setup">
+    <meta name="twitter:description" content="void linux · niri · zsh · hyfetch">
     <meta name="twitter:image" content="{{ og_image }}">
 
     <link rel="canonical" href="{{ canonical }}">
@@ -47,14 +47,15 @@
         <div class="main-content-centered">
             <div class="ascii-content">
                 <h2 class="sr-only">Uses</h2>
-                {% for box in uses %}
-                <div class="ascii-box">
-                    <div class="box-tiny"><pre>{{ box.tiny | safe }}</pre></div>
-                    <div class="box-small"><pre>{{ box.small | safe }}</pre></div>
-                    <div class="box-medium"><pre>{{ box.medium | safe }}</pre></div>
-                    <div class="box-large"><pre>{{ box.large | safe }}</pre></div>
+                <div class="ascii-box hyfetch-box">
+                    <div class="ascii-frame" aria-hidden="true">
+                        <span class="ascii-frame-h ascii-frame-top">╔<span class="ascii-frame-fill"></span>╗</span>
+                        <span class="ascii-frame-v ascii-frame-left"></span>
+                        <span class="ascii-frame-v ascii-frame-right"></span>
+                        <span class="ascii-frame-h ascii-frame-bottom">╚<span class="ascii-frame-fill"></span>╝</span>
+                    </div>
+                    {{ hyfetch_html | safe }}
                 </div>
-                {% endfor %}
             </div>
         </div>
 

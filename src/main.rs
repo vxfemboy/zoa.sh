@@ -488,6 +488,8 @@ async fn about(
     );
     ctx.insert("skills_box", &about.skills_box);
     ctx.insert("links_box", &about.links_box);
+    ctx.insert("hyfetch_html", &mods::uses::uses_html());
+    ctx.insert("now_html", &mods::now::now_html(&site));
     ctx.insert("debug", &config.debug);
     ctx.insert("base_url", &site.base_url);
     ctx.insert("canonical", &format!("{}{}", site.base_url, "/about"));
@@ -571,7 +573,7 @@ async fn card_page(
     ctx.insert("navigation_box", &context.navigation_box);
     ctx.insert("footer_box", &context.footer_box);
     ctx.insert("stars", &context.stars);
-    ctx.insert(key, &boxes);
+    ctx.insert(key.to_string(), &boxes);
     ctx.insert("debug", &config.debug);
     ctx.insert("base_url", &site.base_url);
     ctx.insert("canonical", &format!("{}{}", site.base_url, path));
@@ -580,7 +582,8 @@ async fn card_page(
     Ok(HttpResponse::Ok().content_type("text/html").body(rendered))
 }
 
-/// Uses page — tools & setup (uses.tech style).
+/// Uses page — a static `hyfetch` snapshot (not linked from nav/about
+/// anymore, but still reachable directly at /uses).
 async fn uses(
     req: HttpRequest,
     tera: web::Data<Tera>,
@@ -588,16 +591,19 @@ async fn uses(
 ) -> Result<HttpResponse, AppError> {
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
-    card_page(
-        &tera,
-        &config,
-        "uses.html.tera",
-        "uses",
-        mods::uses::uses_boxes(),
-        &site,
-        "/uses",
-    )
-    .await
+    let context = ContentManager::new().create_page_context(&site.base_url)?;
+    let mut ctx = tera::Context::new();
+    ctx.insert("title_art", &context.title_art);
+    ctx.insert("navigation_box", &context.navigation_box);
+    ctx.insert("footer_box", &context.footer_box);
+    ctx.insert("stars", &context.stars);
+    ctx.insert("hyfetch_html", &mods::uses::uses_html());
+    ctx.insert("debug", &config.debug);
+    ctx.insert("base_url", &site.base_url);
+    ctx.insert("canonical", &format!("{}{}", site.base_url, "/uses"));
+    ctx.insert("og_image", &site.og_image(None));
+    let rendered = tera.render("uses.html.tera", &ctx)?;
+    Ok(HttpResponse::Ok().content_type("text/html").body(rendered))
 }
 
 /// Now page — current focus (nownownow.com style).
@@ -684,7 +690,7 @@ async fn main() -> Result<(), AppError> {
     }
 
     // Initialize Tera templates
-    let tera = Tera::new("templates/**/*")?;
+    let tera = mods::template_builder::build_tera()?;
 
     // Initialize cache with configuration
     let cache = web::Data::new(BoxCache::with_options(

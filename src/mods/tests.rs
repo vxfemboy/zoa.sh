@@ -35,7 +35,8 @@ mod unit_tests {
 
     #[test]
     fn test_header_box_long_title_wrapping() {
-        let long_title = "This is a very long post title that exceeds the maximum width of the box by far!";
+        let long_title =
+            "This is a very long post title that exceeds the maximum width of the box by far!";
         assert!(long_title.chars().count() >= 80);
         let box_content = create_header_box(long_title, "Some content", 40);
 
@@ -55,7 +56,8 @@ mod unit_tests {
 
     #[test]
     fn test_post_header_box_long_title_wrapping() {
-        let long_title = "This is a very long post title that exceeds the maximum width of the box by far!";
+        let long_title =
+            "This is a very long post title that exceeds the maximum width of the box by far!";
         let box_content = create_post_header_box(long_title, "2026-09-11", 40);
 
         let lines: Vec<&str> = box_content.lines().collect();
@@ -74,7 +76,8 @@ mod unit_tests {
 
     #[test]
     fn test_about_box_long_title_wrapping() {
-        let long_title = "This is a very long post title that exceeds the maximum width of the box by far!";
+        let long_title =
+            "This is a very long post title that exceeds the maximum width of the box by far!";
         let ascii_art = "                                      ";
         let box_content = create_about_box_with_ascii(long_title, "About content", ascii_art, 40);
 
@@ -358,7 +361,9 @@ mod unit_tests {
         assert!(boxes.tiny.contains("Autonomous System: Part 1"));
         assert!(boxes.tiny.contains("» WAN Clustering Fallacy"));
         assert!(boxes.tiny.contains("[ View Post >> ]"));
-        assert!(!boxes.tiny.contains(">Autonomous System: Part 1 - WAN Clustering Fallacy</a>"));
+        assert!(!boxes
+            .tiny
+            .contains(">Autonomous System: Part 1 - WAN Clustering Fallacy</a>"));
 
         // Check mobile small: uses display_title and subtitle
         assert!(boxes.small.contains("Autonomous System: Part 1"));
@@ -437,7 +442,8 @@ mod unit_tests {
         };
 
         let make_content = |post: &Post, width: usize, max_len: usize| {
-            let excerpt = wrap_text(&post.content[..post.content.len().min(max_len)], width).join("\n");
+            let excerpt =
+                wrap_text(&post.content[..post.content.len().min(max_len)], width).join("\n");
             if let Some(ref sub) = post.subtitle {
                 let wrapped_sub = wrap_text(&format!("» {}", sub), width).join("\n");
                 format!(
@@ -456,7 +462,11 @@ mod unit_tests {
         let content_sub = make_content(&post_with_sub, WRAP_WIDTH_MEDIUM, 120);
         assert!(content_sub.starts_with("» Fascinating Subtitle\n2026-09-01"));
         assert!(content_sub.contains("<a href=\"/post/full-title\">[ View Post >> ]</a>"));
-        let box_header = create_header_box(post_with_sub.display_title(), &content_sub, BOX_WIDTH_MEDIUM);
+        let box_header = create_header_box(
+            post_with_sub.display_title(),
+            &content_sub,
+            BOX_WIDTH_MEDIUM,
+        );
         assert!(box_header.contains("Short Header Title"));
 
         // Post without subtitle
@@ -464,13 +474,18 @@ mod unit_tests {
         assert!(content_no_sub.starts_with("2026-09-02"));
         assert!(!content_no_sub.contains('»'));
         assert!(content_no_sub.contains("<a href=\"/post/standalone\">[ View Post >> ]</a>"));
-        let box_header_no_sub = create_header_box(post_no_sub.display_title(), &content_no_sub, BOX_WIDTH_MEDIUM);
+        let box_header_no_sub = create_header_box(
+            post_no_sub.display_title(),
+            &content_no_sub,
+            BOX_WIDTH_MEDIUM,
+        );
         assert!(box_header_no_sub.contains("Standalone Post"));
     }
 
     #[test]
     fn test_index_template_additional_posts() {
-        let tera = tera::Tera::new("templates/**/*").expect("Failed to compile Tera templates");
+        let tera =
+            crate::mods::template_builder::build_tera().expect("Failed to compile Tera templates");
         let mut ctx = tera::Context::new();
 
         // Create minimal context for index.html.tera
@@ -504,30 +519,68 @@ mod unit_tests {
 
         ctx.insert("additional_posts", &vec![post, post_with_short]);
         ctx.insert("stars", &Vec::<crate::mods::Star>::new());
-        ctx.insert("welcome_box", &crate::mods::BoxSizes {
-            tiny: String::new(), small: String::new(), medium: String::new(), large: String::new()
-        });
-        ctx.insert("latest_post_box", &crate::mods::BoxSizes {
-            tiny: String::new(), small: String::new(), medium: String::new(), large: String::new()
-        });
-        ctx.insert("footer_box", &crate::mods::BoxSizes {
-            tiny: String::new(), small: String::new(), medium: String::new(), large: String::new()
-        });
-        ctx.insert("navigation_box", &crate::mods::BoxSizes {
-            tiny: String::new(), small: String::new(), medium: String::new(), large: String::new()
-        });
-        ctx.insert("about_box", &crate::mods::BoxSizes {
-            tiny: String::new(), small: String::new(), medium: String::new(), large: String::new()
-        });
-        ctx.insert("categories_box", &crate::mods::BoxSizes {
-            tiny: String::new(), small: String::new(), medium: String::new(), large: String::new()
-        });
+        ctx.insert(
+            "welcome_box",
+            &crate::mods::BoxSizes {
+                tiny: String::new(),
+                small: String::new(),
+                medium: String::new(),
+                large: String::new(),
+            },
+        );
+        ctx.insert(
+            "latest_post_box",
+            &crate::mods::BoxSizes {
+                tiny: String::new(),
+                small: String::new(),
+                medium: String::new(),
+                large: String::new(),
+            },
+        );
+        ctx.insert(
+            "footer_box",
+            &crate::mods::BoxSizes {
+                tiny: String::new(),
+                small: String::new(),
+                medium: String::new(),
+                large: String::new(),
+            },
+        );
+        ctx.insert(
+            "navigation_box",
+            &crate::mods::BoxSizes {
+                tiny: String::new(),
+                small: String::new(),
+                medium: String::new(),
+                large: String::new(),
+            },
+        );
+        ctx.insert(
+            "about_box",
+            &crate::mods::BoxSizes {
+                tiny: String::new(),
+                small: String::new(),
+                medium: String::new(),
+                large: String::new(),
+            },
+        );
+        ctx.insert(
+            "categories_box",
+            &crate::mods::BoxSizes {
+                tiny: String::new(),
+                small: String::new(),
+                medium: String::new(),
+                large: String::new(),
+            },
+        );
         ctx.insert("title_art", "ART");
         ctx.insert("debug", &false);
         ctx.insert("canonical", "https://zoa.sh");
         ctx.insert("og_image", "https://zoa.sh/static/og-image.gif");
 
-        let rendered = tera.render("index.html.tera", &ctx).expect("Failed to render index.html.tera");
+        let rendered = tera
+            .render("index.html.tera", &ctx)
+            .expect("Failed to render index.html.tera");
         assert!(rendered.contains("Test Additional Post\n» Test Additional Subtitle\n2026-09-01"));
         assert!(rendered.contains("<a href=\"/post/test-additional\">[ View Post >> ]</a>"));
         assert!(rendered.contains("Short Title\n2026-09-02"));
@@ -543,7 +596,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "blackwall-active-defense-anycast-firewall")
             .expect("blackwall post should exist");
-        assert_eq!(blackwall.short_title.as_deref(), Some("Blackwall Edge Firewall"));
+        assert_eq!(
+            blackwall.short_title.as_deref(),
+            Some("Blackwall Edge Firewall")
+        );
         assert_eq!(
             blackwall.subtitle.as_deref(),
             Some("Building an Automated Active-Defense Firewall on Anycast Edge Nodes")
@@ -553,7 +609,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "autonomous-system-part-1-wan-clustering-fallacy")
             .expect("wan clustering post should exist");
-        assert_eq!(wan.short_title.as_deref(), Some("The WAN Clustering Fallacy"));
+        assert_eq!(
+            wan.short_title.as_deref(),
+            Some("The WAN Clustering Fallacy")
+        );
         assert_eq!(
             wan.subtitle.as_deref(),
             Some("The Autonomous System Architecture, Part 1")
@@ -563,7 +622,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "building-financial-metrics-dashboard-in-async-rust")
             .expect("dashboard post should exist");
-        assert_eq!(dashboard.short_title.as_deref(), Some("Async Rust Financial Dashboard"));
+        assert_eq!(
+            dashboard.short_title.as_deref(),
+            Some("Async Rust Financial Dashboard")
+        );
         assert_eq!(
             dashboard.subtitle.as_deref(),
             Some("Real-Time Ledger State Machines with Tokio & SQLx")
@@ -573,7 +635,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "knot-dns-breaking-frozen-serial-trap")
             .expect("knot dns post should exist");
-        assert_eq!(knot.short_title.as_deref(), Some("Knot DNS Serial Trap Recovery"));
+        assert_eq!(
+            knot.short_title.as_deref(),
+            Some("Knot DNS Serial Trap Recovery")
+        );
         assert_eq!(
             knot.subtitle.as_deref(),
             Some("Automated Primary Recovery and AXFR Replication Bypass")
@@ -583,7 +648,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "postgresql-failover-hunting-dual-writer-split-brain")
             .expect("postgres split brain post should exist");
-        assert_eq!(postgres_split.short_title.as_deref(), Some("Postgres Split-Brain Hunt"));
+        assert_eq!(
+            postgres_split.short_title.as_deref(),
+            Some("Postgres Split-Brain Hunt")
+        );
         assert_eq!(
             postgres_split.subtitle.as_deref(),
             Some("Surviving Container IP Aliasing and Standby Promotion")
@@ -593,7 +661,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "streaming-physical-replication-in-incus")
             .expect("incus wal replication post should exist");
-        assert_eq!(incus_wal.short_title.as_deref(), Some("Incus Postgres WAL Streaming"));
+        assert_eq!(
+            incus_wal.short_title.as_deref(),
+            Some("Incus Postgres WAL Streaming")
+        );
         assert_eq!(
             incus_wal.subtitle.as_deref(),
             Some("WAL Archiving and Standby Rebuilds Without Heavy Orchestrators")
@@ -603,7 +674,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "debugging-dead-route-bgp-cutover-port-80-drop")
             .expect("bgp dead route post should exist");
-        assert_eq!(bgp_dead_route.short_title.as_deref(), Some("Debugging the Dead BGP Route"));
+        assert_eq!(
+            bgp_dead_route.short_title.as_deref(),
+            Some("Debugging the Dead BGP Route")
+        );
         assert_eq!(
             bgp_dead_route.subtitle.as_deref(),
             Some("Tracing Asymmetric Routing and Dummy Interface Ephemerality")
@@ -613,7 +687,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "self-hosting-monero-zero-downtime-daemon-failover")
             .expect("monero daemon failover post should exist");
-        assert_eq!(monero_failover.short_title.as_deref(), Some("Monero Daemon Failover"));
+        assert_eq!(
+            monero_failover.short_title.as_deref(),
+            Some("Monero Daemon Failover")
+        );
         assert_eq!(
             monero_failover.subtitle.as_deref(),
             Some("Automating Payment Daemon Health Checks and Failover Routing")
@@ -623,7 +700,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "bounding-crypto-payment-grace-windows")
             .expect("crypto grace post should exist");
-        assert_eq!(crypto_grace.short_title.as_deref(), Some("Crypto Payment Grace Windows"));
+        assert_eq!(
+            crypto_grace.short_title.as_deref(),
+            Some("Crypto Payment Grace Windows")
+        );
         assert_eq!(
             crypto_grace.subtitle.as_deref(),
             Some("State Machine Isolation for High-Volatility Settlement")
@@ -633,7 +713,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "bulwark-webmail-cache-desync-oauth-loops")
             .expect("bulwark cache desync post should exist");
-        assert_eq!(bulwark_desync.short_title.as_deref(), Some("Bulwark Webmail Cache Desync"));
+        assert_eq!(
+            bulwark_desync.short_title.as_deref(),
+            Some("Bulwark Webmail Cache Desync")
+        );
         assert_eq!(
             bulwark_desync.subtitle.as_deref(),
             Some("Untangling Redis Session Keys and Stalwart Internal Auth")
@@ -643,7 +726,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "zero-downtime-forgejo-domain-migration")
             .expect("forgejo migration post should exist");
-        assert_eq!(forgejo_mig.short_title.as_deref(), Some("Zero-Downtime Forgejo Migration"));
+        assert_eq!(
+            forgejo_mig.short_title.as_deref(),
+            Some("Zero-Downtime Forgejo Migration")
+        );
         assert_eq!(
             forgejo_mig.subtitle.as_deref(),
             Some("PostgreSQL Schema Rewrites and Git SSH Host Key Continuity")
@@ -653,7 +739,10 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "split-horizon-vaultwarden-public-https-vpn-admin")
             .expect("split-horizon vaultwarden post should exist");
-        assert_eq!(vaultwarden_split.short_title.as_deref(), Some("Split-Horizon Vaultwarden"));
+        assert_eq!(
+            vaultwarden_split.short_title.as_deref(),
+            Some("Split-Horizon Vaultwarden")
+        );
         assert_eq!(
             vaultwarden_split.subtitle.as_deref(),
             Some("Hardening Password Managers with Caddy Snippets and WireGuard")
@@ -663,10 +752,143 @@ mod unit_tests {
             .iter()
             .find(|p| p.slug == "sockpuppet-cutover-drill-chaos-testing-anycast")
             .expect("sockpuppet anycast drill post should exist");
-        assert_eq!(anycast_drill.short_title.as_deref(), Some("Sockpuppet Anycast Drill"));
+        assert_eq!(
+            anycast_drill.short_title.as_deref(),
+            Some("Sockpuppet Anycast Drill")
+        );
         assert_eq!(
             anycast_drill.subtitle.as_deref(),
             Some("What Happens When You Pull the Plug on a Primary Gateway")
+        );
+
+        let video_enum = posts
+            .iter()
+            .find(|p| p.slug == "distributed-video-id-enumeration-in-rust")
+            .expect("video enumeration post should exist");
+        assert_eq!(
+            video_enum.short_title.as_deref(),
+            Some("Distributed Video Enumerator")
+        );
+        assert_eq!(
+            video_enum.subtitle.as_deref(),
+            Some("High-Throughput Lock-Free Key Space Traversal")
+        );
+
+        let rec_bfs = posts
+            .iter()
+            .find(|p| p.slug == "recommendation-graph-bfs-web-scale")
+            .expect("recommendation graph post should exist");
+        assert_eq!(
+            rec_bfs.short_title.as_deref(),
+            Some("Recommendation-Graph BFS")
+        );
+        assert_eq!(
+            rec_bfs.subtitle.as_deref(),
+            Some("Discovering Hidden Content Graphs with Async Tokio Pipelines")
+        );
+
+        let test_cov = posts
+            .iter()
+            .find(|p| p.slug == "achieving-98-percent-test-coverage-async-distributed-systems")
+            .expect("test coverage post should exist");
+        assert_eq!(
+            test_cov.short_title.as_deref(),
+            Some("98% Coverage in Async Rust")
+        );
+        assert_eq!(
+            test_cov.subtitle.as_deref(),
+            Some("Property-Based Testing and Mock Isolation for Complex Backends")
+        );
+
+        let tokio_actor = posts
+            .iter()
+            .find(|p| p.slug == "designing-tokio-actor-pipelines-lock-free-messaging")
+            .expect("tokio actor post should exist");
+        assert_eq!(
+            tokio_actor.short_title.as_deref(),
+            Some("Tokio Actor Pipelines")
+        );
+        assert_eq!(
+            tokio_actor.subtitle.as_deref(),
+            Some("Replacing Mutexes with MPSC Channels for State Synchronization")
+        );
+
+        let llm_mail = posts
+            .iter()
+            .find(|p| p.slug == "building-an-llm-mail-assistant-plugin")
+            .expect("llm mail assistant post should exist");
+        assert_eq!(
+            llm_mail.short_title.as_deref(),
+            Some("LLM Mail Assistant Plugin")
+        );
+        assert_eq!(
+            llm_mail.subtitle.as_deref(),
+            Some("Integrating Summarization and Smart Triage into Bulwark Webmail")
+        );
+
+        let agent_arch = posts
+            .iter()
+            .find(|p| p.slug == "autonomous-agent-architecture-distilling-codebase-knowledge")
+            .expect("agent architecture post should exist");
+        assert_eq!(
+            agent_arch.short_title.as_deref(),
+            Some("Authoritative Agent Context")
+        );
+        assert_eq!(
+            agent_arch.subtitle.as_deref(),
+            Some("Turning Repository Tribal Knowledge into High-Context AI Guardrails")
+        );
+
+        let void_pkg = posts
+            .iter()
+            .find(|p| p.slug == "continuous-void-linux-packaging-automated-xbps-src-bot")
+            .expect("void packaging post should exist");
+        assert_eq!(
+            void_pkg.short_title.as_deref(),
+            Some("Automated xbps-src PR Bot")
+        );
+        assert_eq!(
+            void_pkg.subtitle.as_deref(),
+            Some("GitHub Actions CI/CD for Rolling Distribution Package Updates")
+        );
+
+        let htmx_metrics = posts
+            .iter()
+            .find(|p| p.slug == "building-real-time-metrics-strips-actix-htmx")
+            .expect("htmx metrics post should exist");
+        assert_eq!(
+            htmx_metrics.short_title.as_deref(),
+            Some("Actix & HTMX Metrics Strips")
+        );
+        assert_eq!(
+            htmx_metrics.subtitle.as_deref(),
+            Some("Responsive Micro-Dashboards without Heavy Frontend Frameworks")
+        );
+
+        let agent_workflow = posts
+            .iter()
+            .find(|p| p.slug == "replicating-agentic-workflows-portable-plugins-and-skills")
+            .expect("agent workflows post should exist");
+        assert_eq!(
+            agent_workflow.short_title.as_deref(),
+            Some("Syncing Agentic Workflows")
+        );
+        assert_eq!(
+            agent_workflow.subtitle.as_deref(),
+            Some("Synchronizing Skills, MCP Servers, and Agent Personas via Git")
+        );
+
+        let sops_ansible = posts
+            .iter()
+            .find(|p| p.slug == "declarative-infrastructure-sops-ansible-secrets")
+            .expect("sops ansible post should exist");
+        assert_eq!(
+            sops_ansible.short_title.as_deref(),
+            Some("SOPS & Ansible Secrets")
+        );
+        assert_eq!(
+            sops_ansible.subtitle.as_deref(),
+            Some("Multi-Recipient Age Encryption for Automated Cluster Provisioning")
         );
     }
 
@@ -678,7 +900,9 @@ mod unit_tests {
         let resp = crate::rss_feed(req).await.expect("rss_feed handler failed");
         assert_eq!(resp.status(), actix_web::http::StatusCode::OK);
 
-        let body_bytes = actix_web::body::to_bytes(resp.into_body()).await.expect("reading body failed");
+        let body_bytes = actix_web::body::to_bytes(resp.into_body())
+            .await
+            .expect("reading body failed");
         let xml = String::from_utf8(body_bytes.to_vec()).expect("valid utf-8");
 
         let posts = crate::mods::markdown::load_all_posts("posts");
@@ -696,17 +920,121 @@ mod unit_tests {
             );
         }
 
-        assert!(xml.contains("<category>"), "RSS feed should contain at least one <category> element");
+        assert!(
+            xml.contains("<category>"),
+            "RSS feed should contain at least one <category> element"
+        );
         let cat_pos = xml.find("<category>").unwrap();
-        let item_start = xml[..cat_pos].rfind("<item>").expect("<item> before <category>");
-        let item_end = xml[item_start..].find("</item>").expect("</item> after item_start") + item_start;
+        let item_start = xml[..cat_pos]
+            .rfind("<item>")
+            .expect("<item> before <category>");
+        let item_end = xml[item_start..]
+            .find("</item>")
+            .expect("</item> after item_start")
+            + item_start;
         let item_xml = &xml[item_start..item_end];
         let item_cat_pos = item_xml.find("<category>").unwrap();
-        let item_desc_pos = item_xml.find("<description>").expect("item should have <description>");
+        let item_desc_pos = item_xml
+            .find("<description>")
+            .expect("item should have <description>");
         assert!(
             item_cat_pos < item_desc_pos,
             "<category> should appear before <description> in <item>"
         );
     }
-}
 
+    #[test]
+    fn test_resume_skills_and_kibble() {
+        let pdf = crate::mods::resume::render_pdf();
+        assert!(!pdf.is_empty(), "PDF buffer should not be empty");
+
+        let docx = crate::mods::resume::render_docx();
+        assert!(!docx.is_empty(), "DOCX buffer should not be empty");
+
+        let kibble = crate::mods::resume::PROJECTS
+            .iter()
+            .find(|p| p.name == "kibble");
+        assert!(kibble.is_some(), "PROJECTS should contain kibble");
+        let kibble = kibble.unwrap();
+        assert_eq!(
+            kibble.desc,
+            "Rust knowledge/data platform; agentic cited RAG, hybrid BM25+semantic search, MCP server, SSRF-guarded ingestion."
+        );
+        assert_eq!(kibble.url, "github.com/femboyisp/kibble");
+
+        assert!(
+            !crate::mods::resume::PROJECTS
+                .iter()
+                .any(|p| p.name == "kirby"),
+            "PROJECTS should not contain kirby"
+        );
+
+        let languages = crate::mods::resume::SKILLS
+            .iter()
+            .find(|(k, _)| *k == "languages")
+            .map(|(_, v)| *v)
+            .expect("SKILLS should contain languages");
+
+        assert!(languages.contains("Go"), "languages should contain Go");
+        assert!(
+            languages.contains("C/C++"),
+            "languages should contain C/C++"
+        );
+        assert!(
+            languages.contains("WebAssembly"),
+            "languages should contain WebAssembly"
+        );
+        assert!(
+            languages.contains("JavaScript"),
+            "languages should contain JavaScript"
+        );
+
+        // Verify no references to "kernel" or "void" in SKILLS
+        for (category, skills) in crate::mods::resume::SKILLS {
+            let cat_lower = category.to_lowercase();
+            let skills_lower = skills.to_lowercase();
+            assert!(
+                !cat_lower.contains("kernel") && !skills_lower.contains("kernel"),
+                "SKILLS should not contain 'kernel': {category}: {skills}"
+            );
+            assert!(
+                !cat_lower.contains("void") && !skills_lower.contains("void"),
+                "SKILLS should not contain 'void': {category}: {skills}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_about_skills_content_and_languages() {
+        let site = crate::mods::site::resolve("zoa.sh");
+        let boxes = crate::mods::about::build_about_boxes(&site);
+        let skills_text = &boxes.skills_box.large;
+        assert!(skills_text.contains("Rust, Go, C/C++, Python"));
+        assert!(skills_text.contains("TypeScript, JavaScript, WASM"));
+        assert!(!skills_text.contains("kernel"));
+        assert!(!skills_text.contains("void"));
+
+        let summary_text = &boxes.summary_box.large;
+        assert!(summary_text.contains("Rust, Go, C/C++, Python"));
+        assert!(summary_text.contains("TypeScript"));
+        assert!(!summary_text.contains("kernel"));
+        assert!(!summary_text.contains("void"));
+    }
+
+    #[test]
+    fn test_projects_page_includes_kibble_suite() {
+        let site = crate::mods::site::resolve("zoa.sh");
+        let boxes = crate::mods::projects::project_boxes(&site);
+        let all_content = boxes
+            .iter()
+            .map(|b| b.large.clone())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            all_content.contains("KIBBLE &amp; COLLAR") || all_content.contains("KIBBLE & COLLAR")
+        );
+        assert!(all_content.contains("PURROUTE"));
+        assert!(!all_content.to_lowercase().contains("kernel"));
+        assert!(!all_content.to_lowercase().contains("void"));
+    }
+}

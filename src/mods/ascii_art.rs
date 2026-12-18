@@ -474,12 +474,7 @@ pub fn create_header_box(title: &str, content: &str, width: usize) -> String {
     let horizontal_visual_width = count_visual_width_excluding_html(&horizontal_line);
 
     // Center the title
-    let title_lines = create_title_lines(
-        title,
-        left_border,
-        right_border,
-        horizontal_visual_width,
-    );
+    let title_lines = create_title_lines(title, left_border, right_border, horizontal_visual_width);
 
     // Split content into lines and pad each line with 1 space margin on each side
     let content_lines = content
@@ -545,12 +540,7 @@ pub fn create_post_header_box(title: &str, date: &str, width: usize) -> String {
     let bottom = format!("{}{}{}\n", bottom_left, horizontal_line, bottom_right);
 
     // Title line (centered, wrapped if too long)
-    let title_lines = create_title_lines(
-        title,
-        left_border,
-        right_border,
-        horizontal_visual_width,
-    );
+    let title_lines = create_title_lines(title, left_border, right_border, horizontal_visual_width);
 
     // Date line
     let date_with_margin = format!(" {} ", date);
@@ -638,12 +628,7 @@ pub fn create_about_box_with_ascii(
     let horizontal_visual_width = count_visual_width_excluding_html(&horizontal_line);
 
     // Center the title
-    let title_lines = create_title_lines(
-        title,
-        left_border,
-        right_border,
-        horizontal_visual_width,
-    );
+    let title_lines = create_title_lines(title, left_border, right_border, horizontal_visual_width);
 
     // Create ASCII art content with proper box borders
     let ascii_art_lines: Vec<&str> = ascii_art.lines().collect();

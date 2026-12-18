@@ -117,9 +117,21 @@ impl ContentManager {
         if posts.is_empty() {
             return ResponsiveBoxes {
                 tiny: crate::mods::create_header_box("POSTS", "\nNo posts yet.\n", BOX_WIDTH_SMALL),
-                small: crate::mods::create_header_box("POSTS", "\nNo posts yet.\n", BOX_WIDTH_MEDIUM),
-                medium: crate::mods::create_header_box("POSTS", "\nNo posts yet.\n", BOX_WIDTH_MEDIUM),
-                large: crate::mods::create_header_box("POSTS", "\nNo posts yet.\n", BOX_WIDTH_LARGE),
+                small: crate::mods::create_header_box(
+                    "POSTS",
+                    "\nNo posts yet.\n",
+                    BOX_WIDTH_MEDIUM,
+                ),
+                medium: crate::mods::create_header_box(
+                    "POSTS",
+                    "\nNo posts yet.\n",
+                    BOX_WIDTH_MEDIUM,
+                ),
+                large: crate::mods::create_header_box(
+                    "POSTS",
+                    "\nNo posts yet.\n",
+                    BOX_WIDTH_LARGE,
+                ),
             };
         }
 
