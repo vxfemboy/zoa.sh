@@ -7,6 +7,7 @@
 use std::fs;
 use std::path::Path;
 
+use once_cell::sync::Lazy;
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use std::collections::HashSet;
 use syntect::highlighting::ThemeSet;
@@ -41,6 +42,8 @@ impl MarkdownPost {
         self.short_title.as_deref().unwrap_or(&self.title)
     }
 }
+
+static HIGHLIGHTER: Lazy<SyntaxHighlighter> = Lazy::new(SyntaxHighlighter::new);
 
 /// Syntax highlighter using syntect
 struct SyntaxHighlighter {
@@ -153,7 +156,6 @@ fn markdown_to_html(markdown: &str) -> String {
     options.insert(Options::ENABLE_TABLES);
     options.insert(Options::ENABLE_FOOTNOTES);
 
-    let highlighter = SyntaxHighlighter::new();
     let parser = Parser::new_ext(markdown, options);
 
     let mut html_output = String::new();
@@ -184,7 +186,7 @@ fn markdown_to_html(markdown: &str) -> String {
             Event::End(TagEnd::CodeBlock) => {
                 // Apply syntax highlighting
                 let lang = code_block_lang.as_deref().unwrap_or("txt");
-                let highlighted = highlighter.highlight(&code_block_content, lang);
+                let highlighted = HIGHLIGHTER.highlight(&code_block_content, lang);
                 html_output.push_str(&highlighted);
                 code_block_lang = None;
                 code_block_content.clear();
@@ -698,6 +700,17 @@ This is content.
         let html = markdown_to_html(md);
         assert!(html.contains("<strong>bold</strong>"));
         assert!(html.contains("<em>italic</em>"));
+    }
+
+    #[test]
+    fn repeated_rendering_keeps_code_and_plain_text_separate() {
+        let fresh = SyntaxHighlighter::new();
+        let code = "fn main() {}\n";
+        for lang in ["rust", "unknown-language", "rust"] {
+            let markdown = format!("~~~{lang}\n{code}~~~\n");
+            assert_eq!(markdown_to_html(&markdown), fresh.highlight(code, lang));
+            assert_eq!(markdown_to_html("Plain text"), "<p>Plain text</p>\n");
+        }
     }
 
     #[test]
