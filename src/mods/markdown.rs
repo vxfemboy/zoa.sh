@@ -339,10 +339,17 @@ fn generate_slug(filename: &str, title: &str) -> String {
 
 /// Load a single markdown file
 pub fn load_markdown_file(path: &Path) -> Option<MarkdownPost> {
-    load_markdown_if(path, |_| true)
+    load_markdown(path, BodyMode::Full)
 }
 
-fn load_markdown_if(path: &Path, render_body: impl FnOnce(&str) -> bool) -> Option<MarkdownPost> {
+#[derive(Clone, Copy)]
+enum BodyMode<'a> {
+    Full,
+    Excerpt,
+    Matching(Option<&'a str>),
+}
+
+fn load_markdown(path: &Path, mode: BodyMode<'_>) -> Option<MarkdownPost> {
     let content = fs::read_to_string(path).ok()?;
     let filename = path.file_name()?.to_str()?;
 
@@ -398,12 +405,15 @@ fn load_markdown_if(path: &Path, render_body: impl FnOnce(&str) -> bool) -> Opti
         .get("series_order")
         .and_then(|s| s.trim().parse::<u32>().ok());
 
-    let (content_html, content_plain, excerpt) = if render_body(&slug) {
-        let html = markdown_to_html(markdown_content);
-        let plain = html_to_plain_text(&html);
-        (html, plain, extract_body_excerpt(markdown_content, 280))
-    } else {
-        (String::new(), String::new(), String::new())
+    let excerpt = || extract_body_excerpt(markdown_content, 280);
+    let (content_html, content_plain, excerpt) = match mode {
+        BodyMode::Matching(selected) if selected != Some(slug.as_str()) => Default::default(),
+        BodyMode::Excerpt => (String::new(), String::new(), excerpt()),
+        BodyMode::Full | BodyMode::Matching(_) => {
+            let html = markdown_to_html(markdown_content);
+            let plain = html_to_plain_text(&html);
+            (html, plain, excerpt())
+        }
     };
 
     Some(MarkdownPost {
@@ -427,11 +437,16 @@ pub fn load_all_posts(posts_dir: &str) -> Vec<MarkdownPost> {
     load_posts_with(posts_dir, load_markdown_file)
 }
 
+/// Keep metadata and the search excerpt without rendering the article.
+pub(crate) fn load_post_listings(posts_dir: &str) -> Vec<MarkdownPost> {
+    load_posts_with(posts_dir, |path| load_markdown(path, BodyMode::Excerpt))
+}
+
 /// Load all metadata, leaving HTML, plain text and excerpts empty for unmatched posts.
 /// Render every matching slug so the usual date sort still selects the same duplicate.
 pub(crate) fn load_post_index(posts_dir: &str, body_slug: Option<&str>) -> Vec<MarkdownPost> {
     load_posts_with(posts_dir, |path| {
-        load_markdown_if(path, |slug| Some(slug) == body_slug)
+        load_markdown(path, BodyMode::Matching(body_slug))
     })
 }
 

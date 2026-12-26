@@ -39,7 +39,7 @@ async fn blog_index(
 ) -> Result<HttpResponse, AppError> {
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
-    let content_manager = ContentManager::new();
+    let content_manager = ContentManager::for_listings();
     let context = content_manager.create_page_context(&site.base_url)?;
 
     // Extract all unique tags from posts
@@ -502,7 +502,7 @@ async fn index(
 ) -> Result<HttpResponse, AppError> {
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
-    let content_manager = ContentManager::new();
+    let content_manager = ContentManager::for_listings();
     let context = content_manager.create_page_context(&site.base_url)?;
 
     let template_context = TemplateContextBuilder::new()

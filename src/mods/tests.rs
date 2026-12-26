@@ -145,6 +145,26 @@ mod unit_tests {
         assert!(!context.title_art.is_empty());
         assert!(!context.posts.is_empty());
         assert!(!context.stars.is_empty());
+
+        let listings = ContentManager::for_listings()
+            .create_page_context("https://vx.gay")
+            .expect("create listing context");
+        assert_eq!(listings.posts.len(), context.posts.len());
+        assert!(
+            context
+                .posts
+                .iter()
+                .any(|post| !post.content_html.is_empty()),
+            "the API still needs rendered articles"
+        );
+        for (listing, full) in listings.posts.iter().zip(&context.posts) {
+            assert_eq!(listing.title, full.title);
+            assert_eq!(listing.slug, full.slug);
+            assert_eq!(listing.date, full.date);
+            assert_eq!(listing.tags, full.tags);
+            assert_eq!(listing.content, full.content);
+            assert!(listing.content_html.is_empty(), "unexpected listing HTML");
+        }
     }
 
     #[test]
@@ -285,6 +305,22 @@ mod unit_tests {
         for selected in [None, Some("shared"), Some("missing")] {
             let index = markdown::load_post_index(path, selected);
             assert_eq!(index.len(), full.len());
+            let slugs: Vec<_> = index.iter().map(|post| post.slug.as_str()).collect();
+            assert_eq!(slugs, ["shared", "other", "shared"]);
+            if selected == Some("shared") {
+                assert!(
+                    index[0]
+                        .content_html
+                        .contains("Body of <strong>newer</strong>"),
+                    "missing newer body"
+                );
+                assert!(
+                    index[2]
+                        .content_html
+                        .contains("Body of <strong>older</strong>"),
+                    "missing older body"
+                );
+            }
             for (post, expected) in index.iter().zip(&full) {
                 assert_eq!(post.slug, expected.slug);
                 assert_eq!(post.title, expected.title);

@@ -73,6 +73,10 @@ impl Default for SiteData {
 
 impl SiteData {
     pub fn new() -> Self {
+        Self::with_post_loader(markdown::load_all_posts)
+    }
+
+    pub(crate) fn with_post_loader(load: fn(&str) -> Vec<markdown::MarkdownPost>) -> Self {
         // Convert profile image to ASCII art
         let image_converter = ImageConverter::new();
         let profile_ascii = image_converter
@@ -80,7 +84,7 @@ impl SiteData {
             .unwrap_or_else(|_| "ASCII profile image not available".to_string());
 
         // Load posts from markdown files
-        let md_posts = markdown::load_all_posts("posts");
+        let md_posts = load("posts");
         let posts: Vec<Post> = md_posts
             .into_iter()
             .map(|mp| Post {

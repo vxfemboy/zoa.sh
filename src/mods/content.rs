@@ -69,6 +69,13 @@ impl ContentManager {
         }
     }
 
+    /// Home and blog pages use excerpts for their boxes and search index.
+    pub(crate) fn for_listings() -> Self {
+        Self {
+            data: SiteData::with_post_loader(crate::mods::markdown::load_post_listings),
+        }
+    }
+
     pub fn create_page_context(
         &self,
         base_url: &str,
