@@ -273,7 +273,7 @@ Sitemap: {}/sitemap.xml
 async fn sitemap(req: HttpRequest) -> Result<HttpResponse, AppError> {
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
-    let posts = load_all_posts("posts");
+    let posts = markdown::load_post_index("posts", None);
 
     let post_urls: String = posts
         .iter()
@@ -381,7 +381,7 @@ async fn post_view(
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
     let slug = path.into_inner();
-    let posts = load_all_posts("posts");
+    let posts = markdown::load_post_index("posts", Some(&slug));
 
     let post = posts
         .iter()

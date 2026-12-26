@@ -339,6 +339,10 @@ fn generate_slug(filename: &str, title: &str) -> String {
 
 /// Load a single markdown file
 pub fn load_markdown_file(path: &Path) -> Option<MarkdownPost> {
+    load_markdown_if(path, |_| true)
+}
+
+fn load_markdown_if(path: &Path, render_body: impl FnOnce(&str) -> bool) -> Option<MarkdownPost> {
     let content = fs::read_to_string(path).ok()?;
     let filename = path.file_name()?.to_str()?;
 
@@ -394,9 +398,13 @@ pub fn load_markdown_file(path: &Path) -> Option<MarkdownPost> {
         .get("series_order")
         .and_then(|s| s.trim().parse::<u32>().ok());
 
-    let content_html = markdown_to_html(markdown_content);
-    let content_plain = html_to_plain_text(&content_html);
-    let excerpt = extract_body_excerpt(markdown_content, 280);
+    let (content_html, content_plain, excerpt) = if render_body(&slug) {
+        let html = markdown_to_html(markdown_content);
+        let plain = html_to_plain_text(&html);
+        (html, plain, extract_body_excerpt(markdown_content, 280))
+    } else {
+        (String::new(), String::new(), String::new())
+    };
 
     Some(MarkdownPost {
         title,
@@ -416,6 +424,21 @@ pub fn load_markdown_file(path: &Path) -> Option<MarkdownPost> {
 
 /// Load all markdown posts from the posts/ directory
 pub fn load_all_posts(posts_dir: &str) -> Vec<MarkdownPost> {
+    load_posts_with(posts_dir, load_markdown_file)
+}
+
+/// Load all metadata, leaving HTML, plain text and excerpts empty for unmatched posts.
+/// Render every matching slug so the usual date sort still selects the same duplicate.
+pub(crate) fn load_post_index(posts_dir: &str, body_slug: Option<&str>) -> Vec<MarkdownPost> {
+    load_posts_with(posts_dir, |path| {
+        load_markdown_if(path, |slug| Some(slug) == body_slug)
+    })
+}
+
+fn load_posts_with(
+    posts_dir: &str,
+    load: impl Fn(&Path) -> Option<MarkdownPost>,
+) -> Vec<MarkdownPost> {
     let path = Path::new(posts_dir);
 
     if !path.exists() || !path.is_dir() {
@@ -435,7 +458,7 @@ pub fn load_all_posts(posts_dir: &str) -> Vec<MarkdownPost> {
                 .map(|ext| ext == "md")
                 .unwrap_or(false)
         })
-        .filter_map(|entry| load_markdown_file(&entry.path()))
+        .filter_map(|entry| load(&entry.path()))
         .collect();
 
     // Sort by date (newest first)

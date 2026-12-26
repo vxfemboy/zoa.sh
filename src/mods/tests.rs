@@ -263,6 +263,49 @@ mod unit_tests {
     }
 
     #[test]
+    fn test_post_index_renders_only_matching_slugs() {
+        use std::fs;
+
+        let dir = std::env::temp_dir().join(format!("zoa-index-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&dir).expect("create isolated posts directory");
+        for (name, slug, date) in [
+            ("older", "shared", "2025-01-01"),
+            ("sibling", "other", "2025-02-02"),
+            ("newer", "shared", "2025-03-03"),
+        ] {
+            let source = format!(
+                "---\ntitle: {name}\nslug: {slug}\ndate: {date}\nseries: Guide\nseries_order: 2\n---\n\nBody of **{name}**."
+            );
+            fs::write(dir.join(format!("{name}.md")), source).expect("write test post");
+        }
+        let path = dir.to_str().expect("UTF-8 temporary directory");
+        let full = markdown::load_all_posts(path);
+        assert_eq!(full.len(), 3);
+        assert_eq!(full[0].title, "newer");
+        for selected in [None, Some("shared"), Some("missing")] {
+            let index = markdown::load_post_index(path, selected);
+            assert_eq!(index.len(), full.len());
+            for (post, expected) in index.iter().zip(&full) {
+                assert_eq!(post.slug, expected.slug);
+                assert_eq!(post.title, expected.title);
+                assert_eq!(post.date, expected.date);
+                assert_eq!(post.series, expected.series);
+                assert_eq!(post.series_order, expected.series_order);
+                if Some(post.slug.as_str()) == selected {
+                    assert_eq!(post.content_html, expected.content_html);
+                    assert_eq!(post.content_plain, expected.content_plain);
+                    assert_eq!(post.excerpt, expected.excerpt);
+                } else {
+                    assert!(post.content_html.is_empty(), "unexpected HTML");
+                    assert!(post.content_plain.is_empty(), "unexpected plain text");
+                    assert!(post.excerpt.is_empty(), "unexpected excerpt");
+                }
+            }
+        }
+        fs::remove_dir_all(dir).expect("remove test posts");
+    }
+
+    #[test]
     fn test_markdown_rewrites_relative_asset_images() {
         // markdown_to_html is private; test via the public loader against a temp file.
         let dir = std::env::temp_dir().join("zoa-md-test");
