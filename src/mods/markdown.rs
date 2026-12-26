@@ -4,12 +4,13 @@
 //! Supports YAML frontmatter for metadata (title, date, slug).
 //! Includes syntax highlighting for code blocks.
 
+use std::collections::hash_map::Entry;
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
 use once_cell::sync::Lazy;
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
-use std::collections::HashSet;
 use syntect::highlighting::ThemeSet;
 use syntect::html::highlighted_html_for_string;
 use syntect::parsing::SyntaxSet;
@@ -130,19 +131,21 @@ fn heading_num(level: HeadingLevel) -> u32 {
 }
 
 /// Ensure a slug is unique within one document (append -2, -3, … on collision).
-fn unique_slug(base: &str, used: &mut HashSet<String>) -> String {
-    let base = if base.is_empty() {
-        "section".to_string()
-    } else {
-        base.to_string()
+fn unique_slug(base: &str, used: &mut HashMap<String, usize>) -> String {
+    let base = if base.is_empty() { "section" } else { base };
+    let mut n = match used.entry(base.to_owned()) {
+        Entry::Vacant(slot) => {
+            slot.insert(2);
+            return base.to_owned();
+        }
+        Entry::Occupied(slot) => *slot.get(),
     };
-    if used.insert(base.clone()) {
-        return base;
-    }
-    let mut n = 2;
+    // Every emitted ID can also occur as a literal heading, including suffixed IDs.
     loop {
         let cand = format!("{base}-{n}");
-        if used.insert(cand.clone()) {
+        if let Entry::Vacant(slot) = used.entry(cand.clone()) {
+            slot.insert(2);
+            used.insert(base.to_owned(), n + 1);
             return cand;
         }
         n += 1;
@@ -164,7 +167,7 @@ fn markdown_to_html(markdown: &str) -> String {
     let mut heading: Option<HeadingLevel> = None;
     let mut heading_html = String::new();
     let mut heading_text = String::new();
-    let mut used_slugs: HashSet<String> = HashSet::new();
+    let mut used_slugs = HashMap::new();
 
     for event in parser {
         match event {
@@ -598,6 +601,25 @@ pub fn extract_body_excerpt(markdown_body: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn heading_ids_skip_claimed_suffixes_and_reserve_generated_ids() {
+        let mut used = HashMap::new();
+        let headings = ["", "section-3", "section", "", "section-2", "section-3", ""];
+        let ids = headings.map(|base| unique_slug(base, &mut used));
+        assert_eq!(
+            ids,
+            [
+                "section",
+                "section-3",
+                "section-2",
+                "section-4",
+                "section-2-2",
+                "section-3-2",
+                "section-5",
+            ]
+        );
+    }
 
     #[test]
     fn test_extract_body_excerpt_skips_toc_and_headers() {
