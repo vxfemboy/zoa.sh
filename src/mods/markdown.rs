@@ -4,12 +4,14 @@
 //! Supports YAML frontmatter for metadata (title, date, slug).
 //! Includes syntax highlighting for code blocks.
 
+use std::collections::hash_map::Entry;
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
+use once_cell::sync::Lazy;
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
-use std::collections::HashSet;
-use syntect::highlighting::ThemeSet;
+use syntect::highlighting::{Theme, ThemeSet};
 use syntect::html::highlighted_html_for_string;
 use syntect::parsing::SyntaxSet;
 
@@ -42,17 +44,22 @@ impl MarkdownPost {
     }
 }
 
+static HIGHLIGHTER: Lazy<SyntaxHighlighter> = Lazy::new(SyntaxHighlighter::new);
+
 /// Syntax highlighter using syntect
 struct SyntaxHighlighter {
     syntax_set: SyntaxSet,
-    theme_set: ThemeSet,
+    theme: Theme,
 }
 
 impl SyntaxHighlighter {
     fn new() -> Self {
         Self {
             syntax_set: SyntaxSet::load_defaults_newlines(),
-            theme_set: ThemeSet::load_defaults(),
+            theme: ThemeSet::load_defaults()
+                .themes
+                .remove("base16-ocean.dark")
+                .expect("the default theme set includes base16-ocean.dark"),
         }
     }
 
@@ -64,10 +71,7 @@ impl SyntaxHighlighter {
             .or_else(|| self.syntax_set.find_syntax_by_extension(lang))
             .unwrap_or_else(|| self.syntax_set.find_syntax_plain_text());
 
-        // Use a dark theme that fits the site aesthetic
-        let theme = &self.theme_set.themes["base16-ocean.dark"];
-
-        match highlighted_html_for_string(code, &self.syntax_set, syntax, theme) {
+        match highlighted_html_for_string(code, &self.syntax_set, syntax, &self.theme) {
             Ok(html) => html,
             Err(_) => format!("<pre><code>{}</code></pre>", html_escape(code)),
         }
@@ -127,19 +131,21 @@ fn heading_num(level: HeadingLevel) -> u32 {
 }
 
 /// Ensure a slug is unique within one document (append -2, -3, … on collision).
-fn unique_slug(base: &str, used: &mut HashSet<String>) -> String {
-    let base = if base.is_empty() {
-        "section".to_string()
-    } else {
-        base.to_string()
+fn unique_slug(base: &str, used: &mut HashMap<String, usize>) -> String {
+    let base = if base.is_empty() { "section" } else { base };
+    let mut n = match used.entry(base.to_owned()) {
+        Entry::Vacant(slot) => {
+            slot.insert(2);
+            return base.to_owned();
+        }
+        Entry::Occupied(slot) => *slot.get(),
     };
-    if used.insert(base.clone()) {
-        return base;
-    }
-    let mut n = 2;
+    // Every emitted ID can also occur as a literal heading, including suffixed IDs.
     loop {
         let cand = format!("{base}-{n}");
-        if used.insert(cand.clone()) {
+        if let Entry::Vacant(slot) = used.entry(cand.clone()) {
+            slot.insert(2);
+            used.insert(base.to_owned(), n + 1);
             return cand;
         }
         n += 1;
@@ -153,7 +159,6 @@ fn markdown_to_html(markdown: &str) -> String {
     options.insert(Options::ENABLE_TABLES);
     options.insert(Options::ENABLE_FOOTNOTES);
 
-    let highlighter = SyntaxHighlighter::new();
     let parser = Parser::new_ext(markdown, options);
 
     let mut html_output = String::new();
@@ -162,7 +167,7 @@ fn markdown_to_html(markdown: &str) -> String {
     let mut heading: Option<HeadingLevel> = None;
     let mut heading_html = String::new();
     let mut heading_text = String::new();
-    let mut used_slugs: HashSet<String> = HashSet::new();
+    let mut used_slugs = HashMap::new();
 
     for event in parser {
         match event {
@@ -184,7 +189,7 @@ fn markdown_to_html(markdown: &str) -> String {
             Event::End(TagEnd::CodeBlock) => {
                 // Apply syntax highlighting
                 let lang = code_block_lang.as_deref().unwrap_or("txt");
-                let highlighted = highlighter.highlight(&code_block_content, lang);
+                let highlighted = HIGHLIGHTER.highlight(&code_block_content, lang);
                 html_output.push_str(&highlighted);
                 code_block_lang = None;
                 code_block_content.clear();
@@ -598,6 +603,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn heading_ids_skip_claimed_suffixes_and_reserve_generated_ids() {
+        let mut used = HashMap::new();
+        let headings = ["", "section-3", "section", "", "section-2", "section-3", ""];
+        let ids = headings.map(|base| unique_slug(base, &mut used));
+        assert_eq!(
+            ids,
+            [
+                "section",
+                "section-3",
+                "section-2",
+                "section-4",
+                "section-2-2",
+                "section-3-2",
+                "section-5",
+            ]
+        );
+    }
+
+    #[test]
     fn test_extract_body_excerpt_skips_toc_and_headers() {
         let md = r#"# The Great Spam House Mail Recovery, Part 2: The Reverse Proxy SPA War
 
@@ -698,6 +722,21 @@ This is content.
         let html = markdown_to_html(md);
         assert!(html.contains("<strong>bold</strong>"));
         assert!(html.contains("<em>italic</em>"));
+    }
+
+    #[test]
+    fn repeated_rendering_keeps_code_and_plain_text_separate() {
+        for (lang, code) in [
+            ("rust", "/* unfinished comment\n"),
+            ("rust", "fn main() {}\n"),
+            ("unknown-language", "<example> & text\n"),
+            ("rust", "let x = 42;\n"),
+        ] {
+            let fresh = SyntaxHighlighter::new();
+            let markdown = format!("~~~{lang}\n{code}~~~\n");
+            assert_eq!(markdown_to_html(&markdown), fresh.highlight(code, lang));
+            assert_eq!(markdown_to_html("Plain text"), "<p>Plain text</p>\n");
+        }
     }
 
     #[test]
