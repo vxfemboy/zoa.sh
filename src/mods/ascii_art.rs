@@ -103,23 +103,35 @@ pub fn wrap_text(text: &str, max_width: usize) -> Vec<String> {
     let mut lines = Vec::new();
     let mut current_line = String::new();
 
+    // Tags can span words. Beyond 2^24 bytes the original f32 counter can
+    // lose precision, so measure the complete line in both cases.
+    let incremental = text.len() <= 1 << f32::MANTISSA_DIGITS && !text.contains('<');
+    let mut line_width = 0;
+
     for word in text.split_whitespace() {
-        let test_line = if current_line.is_empty() {
-            word.to_string()
+        let word_width = if !incremental {
+            0
+        } else if word.bytes().all(|b| b.is_ascii_graphic() && b != b'&') {
+            word.len()
         } else {
-            format!("{} {}", current_line, word)
+            count_visual_width_excluding_html(word)
         };
-
-        let visual_width = count_visual_width_excluding_html(&test_line);
-
-        if visual_width <= max_width {
-            current_line = test_line;
-        } else {
-            if !current_line.is_empty() {
-                lines.push(current_line);
+        if !current_line.is_empty() {
+            let width = if incremental {
+                line_width + 1 + word_width
+            } else {
+                count_visual_width_excluding_html(&format!("{current_line} {word}"))
+            };
+            if width > max_width {
+                lines.push(std::mem::take(&mut current_line));
+                line_width = 0;
+            } else {
+                current_line.push(' ');
+                line_width += 1;
             }
-            current_line = word.to_string();
         }
+        line_width += word_width;
+        current_line.push_str(word);
     }
 
     if !current_line.is_empty() {
@@ -252,31 +264,14 @@ pub fn count_visual_width_excluding_html(text: &str) -> usize {
                 i += 1;
             }
         } else if chars[i] == '&' {
-            // Check for HTML entities like &lt; &gt; &amp; &quot; &#39;
-            let remaining: String = chars[i..].iter().collect();
-            if remaining.starts_with("&lt;") {
-                visual_width += 1.0; // <
-                i += 4;
-            } else if remaining.starts_with("&gt;") {
-                visual_width += 1.0; // >
-                i += 4;
-            } else if remaining.starts_with("&amp;") {
-                visual_width += 1.0; // &
-                i += 5;
-            } else if remaining.starts_with("&quot;") {
-                visual_width += 1.0; // "
-                i += 6;
-            } else if remaining.starts_with("&#39;") {
-                visual_width += 1.0; // '
-                i += 5;
-            } else if remaining.starts_with("&nbsp;") {
-                visual_width += 1.0; // non-breaking space
-                i += 6;
-            } else {
-                // Not a recognized entity, count the &
-                visual_width += get_actual_char_width(chars[i]);
-                i += 1;
-            }
+            // Each supported entity and a literal ampersand occupy one column.
+            visual_width += 1.0;
+            i += match &chars[i..] {
+                ['&', 'l' | 'g', 't', ';', ..] => 4,
+                ['&', 'a', 'm', 'p', ';', ..] | ['&', '#', '3', '9', ';', ..] => 5,
+                ['&', 'q', 'u', 'o', 't', ';', ..] | ['&', 'n', 'b', 's', 'p', ';', ..] => 6,
+                _ => 1,
+            };
         } else {
             // Regular character - use actual width (with overrides for problematic chars)
             visual_width += get_actual_char_width(chars[i]);
@@ -716,4 +711,37 @@ pub fn create_nav_box(items: &[NavItem], width: usize, base_url: &str) -> String
     .to_string();
 
     format!("{}{}\n{}", top, content_line, bottom)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{count_visual_width_excluding_html, wrap_text};
+
+    #[test]
+    fn wrapping_preserves_words_at_width_boundaries() {
+        assert_eq!(
+            wrap_text("  ab\tcd  e\nlonger  ", 5),
+            ["ab cd", "e", "longer"]
+        );
+        assert_eq!(wrap_text("a b", 0), ["a", "b"]);
+        assert_eq!(
+            wrap_text("中 e\u{301} &amp; 中", 4),
+            ["中 e\u{301}", "&amp; 中"]
+        );
+        assert!(wrap_text(" \n\t", 4).is_empty());
+    }
+
+    #[test]
+    fn wrapping_counts_visible_text_across_tags_and_entities() {
+        assert_eq!(
+            wrap_text("<a href='x'>A</a> &gt; 中", 3),
+            ["<a href='x'>A</a> &gt;", "中"]
+        );
+        assert_eq!(wrap_text("X <a broken tag", 1), ["X", "<a broken tag"]);
+        assert_eq!(
+            count_visual_width_excluding_html("&lt;&gt;&amp;&quot;&#39;&nbsp;"),
+            6
+        );
+        assert_eq!(count_visual_width_excluding_html("&bad;&am"), 8);
+    }
 }
