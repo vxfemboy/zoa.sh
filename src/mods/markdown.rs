@@ -11,7 +11,7 @@ use std::path::Path;
 
 use once_cell::sync::Lazy;
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
-use syntect::highlighting::ThemeSet;
+use syntect::highlighting::{Theme, ThemeSet};
 use syntect::html::highlighted_html_for_string;
 use syntect::parsing::SyntaxSet;
 
@@ -49,14 +49,17 @@ static HIGHLIGHTER: Lazy<SyntaxHighlighter> = Lazy::new(SyntaxHighlighter::new);
 /// Syntax highlighter using syntect
 struct SyntaxHighlighter {
     syntax_set: SyntaxSet,
-    theme_set: ThemeSet,
+    theme: Theme,
 }
 
 impl SyntaxHighlighter {
     fn new() -> Self {
         Self {
             syntax_set: SyntaxSet::load_defaults_newlines(),
-            theme_set: ThemeSet::load_defaults(),
+            theme: ThemeSet::load_defaults()
+                .themes
+                .remove("base16-ocean.dark")
+                .expect("the default theme set includes base16-ocean.dark"),
         }
     }
 
@@ -68,10 +71,7 @@ impl SyntaxHighlighter {
             .or_else(|| self.syntax_set.find_syntax_by_extension(lang))
             .unwrap_or_else(|| self.syntax_set.find_syntax_plain_text());
 
-        // Use a dark theme that fits the site aesthetic
-        let theme = &self.theme_set.themes["base16-ocean.dark"];
-
-        match highlighted_html_for_string(code, &self.syntax_set, syntax, theme) {
+        match highlighted_html_for_string(code, &self.syntax_set, syntax, &self.theme) {
             Ok(html) => html,
             Err(_) => format!("<pre><code>{}</code></pre>", html_escape(code)),
         }
@@ -726,9 +726,13 @@ This is content.
 
     #[test]
     fn repeated_rendering_keeps_code_and_plain_text_separate() {
-        let fresh = SyntaxHighlighter::new();
-        let code = "fn main() {}\n";
-        for lang in ["rust", "unknown-language", "rust"] {
+        for (lang, code) in [
+            ("rust", "/* unfinished comment\n"),
+            ("rust", "fn main() {}\n"),
+            ("unknown-language", "<example> & text\n"),
+            ("rust", "let x = 42;\n"),
+        ] {
+            let fresh = SyntaxHighlighter::new();
             let markdown = format!("~~~{lang}\n{code}~~~\n");
             assert_eq!(markdown_to_html(&markdown), fresh.highlight(code, lang));
             assert_eq!(markdown_to_html("Plain text"), "<p>Plain text</p>\n");
