@@ -10,13 +10,7 @@ pub async fn api_posts(req: HttpRequest) -> Result<HttpResponse, AppError> {
     Ok(HttpResponse::Ok().json(context.posts))
 }
 
-pub async fn api_categories(req: HttpRequest) -> Result<HttpResponse, AppError> {
-    let host = req.connection_info().host().to_string();
-    let site = mods::site::resolve(&host);
-    let _content_manager = ContentManager::new();
-    let _context = _content_manager.create_page_context(&site.base_url)?;
-
-    // Extract categories from the context
+pub async fn api_categories(_req: HttpRequest) -> Result<HttpResponse, AppError> {
     let categories = vec![
         "Kernel".to_string(),
         "Security".to_string(),
@@ -54,4 +48,33 @@ pub async fn api_clear_cache(cache: web::Data<BoxCache>) -> Result<HttpResponse,
         "message": "Cache cleared successfully",
         "timestamp": chrono::Utc::now().to_rfc3339()
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::api_categories;
+    use actix_web::body;
+    use actix_web::http::StatusCode;
+    use actix_web::test::TestRequest;
+
+    #[actix_web::test]
+    async fn categories_preserve_the_public_list_and_order() {
+        let req = TestRequest::get().uri("/api/categories").to_http_request();
+        let response = api_categories(req)
+            .await
+            .expect("categories request failed");
+        assert_eq!(
+            response.status(),
+            StatusCode::OK,
+            "categories should succeed"
+        );
+        let bytes = body::to_bytes(response.into_body())
+            .await
+            .expect("reading categories failed");
+        assert_eq!(
+            bytes.as_ref(),
+            br#"["Kernel","Security","Networking","Systems","Research"]"#,
+            "category names and order are part of the API"
+        );
+    }
 }
