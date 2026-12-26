@@ -30,11 +30,36 @@ impl Post {
     }
 }
 
+pub const FOOTER_TEXT: &str = "🄯 vxfemboy | meow <3";
+
+pub fn navigation_items() -> Vec<NavItem> {
+    vec![
+        NavItem {
+            text: "HOME".to_string(),
+            href: "/".to_string(),
+        },
+        NavItem {
+            text: "ABOUT".to_string(),
+            href: "/about".to_string(),
+        },
+        NavItem {
+            text: "PROJECTS".to_string(),
+            href: "/projects".to_string(),
+        },
+        NavItem {
+            text: "BLOG".to_string(),
+            href: "/blog".to_string(),
+        },
+        NavItem {
+            text: "CONTACT".to_string(),
+            href: "#".to_string(),
+        },
+    ]
+}
+
 pub struct SiteData {
-    pub nav_items: Vec<NavItem>,
     pub posts: Vec<Post>,
     pub categories: Vec<String>,
-    pub footer_text: String,
     pub about_content: String,
     pub about_ascii_art: String,
     pub welcome_content: String,
@@ -74,28 +99,6 @@ impl SiteData {
             .collect();
 
         Self {
-            nav_items: vec![
-                NavItem {
-                    text: "HOME".to_string(),
-                    href: "/".to_string(),
-                },
-                NavItem {
-                    text: "ABOUT".to_string(),
-                    href: "/about".to_string(),
-                },
-                NavItem {
-                    text: "PROJECTS".to_string(),
-                    href: "/projects".to_string(),
-                },
-                NavItem {
-                    text: "BLOG".to_string(),
-                    href: "/blog".to_string(),
-                },
-                NavItem {
-                    text: "CONTACT".to_string(),
-                    href: "#".to_string(),
-                },
-            ],
             posts,
             categories: vec![
                 "Software".to_string(),
@@ -103,7 +106,6 @@ impl SiteData {
                 "Security".to_string(),
                 "Hardware".to_string(),
             ],
-            footer_text: "🄯 vxfemboy | meow <3".to_string(),
             about_content: "I press buttons.".to_string(),
             about_ascii_art: profile_ascii,
             welcome_content: "Haiiiiiii welcome to my site lol".to_string(),

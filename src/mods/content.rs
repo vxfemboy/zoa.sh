@@ -1,7 +1,8 @@
 use crate::mods::constants::*;
-use crate::mods::data::Post;
+use crate::mods::data::{navigation_items, Post, FOOTER_TEXT};
 use crate::mods::{
-    generate_stars, replace_problematic_chars, wrap_text, PageContext, ResponsiveBoxes, SiteData,
+    generate_stars, replace_problematic_chars, wrap_text, BoxSizes, PageContext, ResponsiveBoxes,
+    SiteData, Star,
 };
 use std::fs;
 
@@ -15,6 +16,26 @@ fn truncate_content(text: &str, max_len: usize) -> String {
         format!("{}...", &truncated[..last_space])
     } else {
         format!("{}...", truncated)
+    }
+}
+
+/// Shared page elements that do not depend on posts or profile images.
+pub struct PageLayout {
+    pub title_art: String,
+    pub navigation_box: BoxSizes,
+    pub footer_box: BoxSizes,
+    pub stars: Vec<Star>,
+}
+
+impl PageLayout {
+    pub fn new(base_url: &str) -> Self {
+        Self {
+            title_art: fs::read_to_string("templates/ascii/title.txt")
+                .unwrap_or_else(|_| "vxfemboy".to_string()),
+            navigation_box: ResponsiveBoxes::new_navigation(&navigation_items(), base_url).into(),
+            footer_box: ResponsiveBoxes::new_footer(&replace_problematic_chars(FOOTER_TEXT)).into(),
+            stars: generate_stars(DEFAULT_STAR_COUNT),
+        }
     }
 }
 
@@ -52,9 +73,7 @@ impl ContentManager {
         &self,
         base_url: &str,
     ) -> Result<PageContext, Box<dyn std::error::Error>> {
-        // Load the ASCII title art from file
-        let title_art = fs::read_to_string("templates/ascii/title.txt")
-            .unwrap_or_else(|_| "vxfemboy".to_string());
+        let layout = PageLayout::new(base_url);
 
         // Process posts with emoji replacement
         let processed_posts: Vec<Post> = self
@@ -76,9 +95,6 @@ impl ContentManager {
             })
             .collect();
 
-        // Create navigation box (using full URL)
-        let navigation_box = ResponsiveBoxes::new_navigation(&self.data.nav_items, base_url);
-
         // Create welcome and about boxes
         let welcome_box = ResponsiveBoxes::new_header("WELCOME", &self.data.welcome_content);
         let about_box = ResponsiveBoxes::new_about_with_ascii(
@@ -87,27 +103,21 @@ impl ContentManager {
         );
         let categories_box = ResponsiveBoxes::new_categories(&self.data.categories);
 
-        let footer_text = replace_problematic_chars(&self.data.footer_text);
-        let footer_box = ResponsiveBoxes::new_footer(&footer_text);
-
         // Create posts content for different screen sizes
         let latest_post_box = self.create_posts_content(&processed_posts, base_url);
-
-        // Generate stars
-        let stars = generate_stars(DEFAULT_STAR_COUNT);
 
         // Create additional posts
         let additional_posts: Vec<Post> = processed_posts.iter().skip(1).take(3).cloned().collect();
 
         Ok(PageContext {
-            title_art,
-            navigation_box: navigation_box.into(),
+            title_art: layout.title_art,
+            navigation_box: layout.navigation_box,
             welcome_box: welcome_box.into(),
             latest_post_box: latest_post_box.into(),
             about_box: about_box.into(),
             categories_box: categories_box.into(),
-            footer_box: footer_box.into(),
-            stars,
+            footer_box: layout.footer_box,
+            stars: layout.stars,
             posts: processed_posts,
             additional_posts,
         })

@@ -148,6 +148,21 @@ mod unit_tests {
     }
 
     #[test]
+    fn layout_uses_the_current_host() {
+        for host in ["https://vx.gay", "https://zoa.sh"] {
+            let layout = PageLayout::new(host);
+            assert!(!layout.title_art.is_empty());
+            assert_eq!(layout.stars.len(), DEFAULT_STAR_COUNT);
+            assert!(layout.footer_box.large.contains("vxfemboy"));
+            assert!(layout
+                .navigation_box
+                .large
+                .contains(&format!("href=\"{host}/blog\"")));
+            assert!(layout.navigation_box.large.contains("href=\"#\""));
+        }
+    }
+
+    #[test]
     fn test_config_default() {
         let config = Config::default();
 

@@ -361,6 +361,16 @@ fn truncate_text(text: &str, max_len: usize) -> String {
     }
 }
 
+fn layout_context(base_url: &str) -> tera::Context {
+    let layout = PageLayout::new(base_url);
+    let mut ctx = tera::Context::new();
+    ctx.insert("title_art", &layout.title_art);
+    ctx.insert("navigation_box", &layout.navigation_box);
+    ctx.insert("footer_box", &layout.footer_box);
+    ctx.insert("stars", &layout.stars);
+    ctx
+}
+
 /// Individual post page
 async fn post_view(
     req: HttpRequest,
@@ -374,7 +384,7 @@ async fn post_view(
     let posts = load_all_posts("posts");
 
     let post = posts
-        .into_iter()
+        .iter()
         .find(|p| p.slug == slug)
         .ok_or_else(|| AppError::FileNotFound(format!("Post '{}' not found", slug)))?;
 
@@ -395,7 +405,7 @@ async fn post_view(
         .join(" ");
     let meta_description = truncate_text(&description_source, 155);
 
-    let mut ctx = tera::Context::new();
+    let mut ctx = layout_context(&site.base_url);
     ctx.insert("title", &post.display_title());
     ctx.insert("date", &post.date);
     ctx.insert("slug", &post.slug);
@@ -414,19 +424,18 @@ async fn post_view(
     // If this post is part of a series, collect sibling posts
     if let Some(ref series_name) = post.series {
         #[derive(serde::Serialize)]
-        struct SeriesItem {
-            title: String,
-            slug: String,
+        struct SeriesItem<'a> {
+            title: &'a str,
+            slug: &'a str,
             order: u32,
             is_current: bool,
         }
-        let all_posts = load_all_posts("posts");
-        let mut siblings: Vec<SeriesItem> = all_posts
-            .into_iter()
+        let mut siblings: Vec<SeriesItem<'_>> = posts
+            .iter()
             .filter(|p| p.series.as_deref() == Some(series_name.as_str()))
             .map(|p| SeriesItem {
-                title: p.title,
-                slug: p.slug.clone(),
+                title: &p.title,
+                slug: &p.slug,
                 order: p.series_order.unwrap_or(999),
                 is_current: p.slug == post.slug,
             })
@@ -434,6 +443,8 @@ async fn post_view(
         siblings.sort_by_key(|s| s.order);
         ctx.insert("series_posts", &siblings);
     }
+
+    drop(posts);
 
     // Post header box (combined with back link)
     ctx.insert(
@@ -445,14 +456,6 @@ async fn post_view(
             large: post_header.large,
         },
     );
-
-    // Load shared layout elements
-    let content_manager = ContentManager::new();
-    let page_context = content_manager.create_page_context(&site.base_url)?;
-    ctx.insert("title_art", &page_context.title_art);
-    ctx.insert("navigation_box", &page_context.navigation_box);
-    ctx.insert("footer_box", &page_context.footer_box);
-    ctx.insert("stars", &page_context.stars);
 
     let rendered = tera.render("post.html.tera", &ctx)?;
     Ok(HttpResponse::Ok().content_type("text/html").body(rendered))
@@ -466,16 +469,8 @@ async fn about(
 ) -> Result<HttpResponse, AppError> {
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
-    let content_manager = ContentManager::new();
-    let context = content_manager.create_page_context(&site.base_url)?;
+    let mut ctx = layout_context(&site.base_url);
     let about = mods::about::build_about_boxes(&site);
-
-    let mut ctx = tera::Context::new();
-    // Shared chrome reused from the main page context.
-    ctx.insert("title_art", &context.title_art);
-    ctx.insert("navigation_box", &context.navigation_box);
-    ctx.insert("footer_box", &context.footer_box);
-    ctx.insert("stars", &context.stars);
     // ASCII portrait (GitHub avatar) for the sidebar.
     ctx.insert("profile_art", &mods::about::load_profile_art());
     // About-specific sections.
@@ -539,13 +534,7 @@ async fn projects(
 ) -> Result<HttpResponse, AppError> {
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
-    let context = ContentManager::new().create_page_context(&site.base_url)?;
-
-    let mut ctx = tera::Context::new();
-    ctx.insert("title_art", &context.title_art);
-    ctx.insert("navigation_box", &context.navigation_box);
-    ctx.insert("footer_box", &context.footer_box);
-    ctx.insert("stars", &context.stars);
+    let mut ctx = layout_context(&site.base_url);
     ctx.insert("projects", &mods::projects::project_boxes(&site));
     ctx.insert("debug", &config.debug);
     ctx.insert("base_url", &site.base_url);
@@ -567,12 +556,7 @@ async fn card_page(
     site: &Site,
     path: &str,
 ) -> Result<HttpResponse, AppError> {
-    let context = ContentManager::new().create_page_context(&site.base_url)?;
-    let mut ctx = tera::Context::new();
-    ctx.insert("title_art", &context.title_art);
-    ctx.insert("navigation_box", &context.navigation_box);
-    ctx.insert("footer_box", &context.footer_box);
-    ctx.insert("stars", &context.stars);
+    let mut ctx = layout_context(&site.base_url);
     ctx.insert(key.to_string(), &boxes);
     ctx.insert("debug", &config.debug);
     ctx.insert("base_url", &site.base_url);
@@ -591,12 +575,7 @@ async fn uses(
 ) -> Result<HttpResponse, AppError> {
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
-    let context = ContentManager::new().create_page_context(&site.base_url)?;
-    let mut ctx = tera::Context::new();
-    ctx.insert("title_art", &context.title_art);
-    ctx.insert("navigation_box", &context.navigation_box);
-    ctx.insert("footer_box", &context.footer_box);
-    ctx.insert("stars", &context.stars);
+    let mut ctx = layout_context(&site.base_url);
     ctx.insert("hyfetch_html", &mods::uses::uses_html());
     ctx.insert("debug", &config.debug);
     ctx.insert("base_url", &site.base_url);
