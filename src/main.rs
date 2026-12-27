@@ -189,50 +189,17 @@ async fn resume_docx() -> HttpResponse {
 
 /// RSS feed for blog posts
 pub(crate) async fn rss_feed(req: HttpRequest) -> Result<HttpResponse, AppError> {
+    use std::fmt::Write;
+
     let host = req.connection_info().host().to_string();
     let site = mods::site::resolve(&host);
     let posts = load_all_posts("posts");
 
-    let items: String = posts
-        .iter()
-        .map(|post| {
-            let description = truncate_text(&post.content_plain, 300);
-            let categories = if post.tags.is_empty() {
-                String::new()
-            } else {
-                format!(
-                    "{}\n",
-                    post.tags
-                        .iter()
-                        .map(|tag| format!("      <category>{}</category>", xml_escape(tag)))
-                        .collect::<Vec<_>>()
-                        .join("\n")
-                )
-            };
-            format!(
-                r#"    <item>
-      <title>{}</title>
-      <link>{}/post/{}</link>
-      <guid>{}/post/{}</guid>
-      <pubDate>{}</pubDate>
-{}      <description><![CDATA[{}]]></description>
-      <content:encoded><![CDATA[{}]]></content:encoded>
-    </item>"#,
-                xml_escape(&post.title),
-                site.base_url,
-                post.slug,
-                site.base_url,
-                post.slug,
-                post.date,
-                categories,
-                description,
-                post.content_html
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-
-    let rss = format!(
+    // Allow room for the XML, links, description and categories beside each body.
+    let body_bytes: usize = posts.iter().map(|post| post.content_html.len()).sum();
+    let mut rss = String::with_capacity(body_bytes + 1024 * (posts.len() + 1));
+    writeln!(
+        rss,
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
@@ -240,12 +207,44 @@ pub(crate) async fn rss_feed(req: HttpRequest) -> Result<HttpResponse, AppError>
     <link>{}/blog</link>
     <description>Blog posts from vxfemboy</description>
     <language>en-us</language>
-    <atom:link href="{}/rss.xml" rel="self" type="application/rss+xml"/>
-{}
-  </channel>
-</rss>"#,
-        site.base_url, site.base_url, items
-    );
+    <atom:link href="{}/rss.xml" rel="self" type="application/rss+xml"/>"#,
+        site.base_url, site.base_url
+    )
+    .expect("writing to a String cannot fail");
+    for (index, post) in posts.iter().enumerate() {
+        if index != 0 {
+            rss.push('\n');
+        }
+        writeln!(
+            rss,
+            r#"    <item>
+      <title>{}</title>
+      <link>{}/post/{}</link>
+      <guid>{}/post/{}</guid>
+      <pubDate>{}</pubDate>"#,
+            xml_escape(&post.title),
+            site.base_url,
+            post.slug,
+            site.base_url,
+            post.slug,
+            post.date
+        )
+        .expect("writing to a String cannot fail");
+        for tag in &post.tags {
+            writeln!(rss, "      <category>{}</category>", xml_escape(tag))
+                .expect("writing to a String cannot fail");
+        }
+        write!(
+            rss,
+            r#"      <description><![CDATA[{}]]></description>
+      <content:encoded><![CDATA[{}]]></content:encoded>
+    </item>"#,
+            truncate_text(&post.content_plain, 300),
+            post.content_html
+        )
+        .expect("writing to a String cannot fail");
+    }
+    rss.push_str("\n  </channel>\n</rss>");
 
     Ok(HttpResponse::Ok()
         .content_type("application/rss+xml; charset=utf-8")

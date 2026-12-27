@@ -13,6 +13,10 @@ use syntect::highlighting::ThemeSet;
 use syntect::html::highlighted_html_for_string;
 use syntect::parsing::SyntaxSet;
 
+use lru::LruCache;
+use std::num::NonZeroUsize;
+use std::sync::{LazyLock, Mutex};
+
 /// A parsed blog post
 #[derive(Debug, Clone)]
 pub struct MarkdownPost {
@@ -349,9 +353,39 @@ enum BodyMode<'a> {
     Matching(Option<&'a str>),
 }
 
+type PostCache = LruCache<String, (String, MarkdownPost)>;
+static FULL_POSTS: LazyLock<Mutex<PostCache>> = LazyLock::new(|| {
+    let capacity = NonZeroUsize::new(64).expect("post cache capacity is positive");
+    Mutex::new(LruCache::new(capacity))
+});
+
+fn cached_post(filename: &str, content: &str) -> Option<MarkdownPost> {
+    let mut cache = FULL_POSTS.lock().ok()?;
+    let (source, post) = cache.get(filename)?;
+    (source == content).then(|| post.clone())
+}
+
+fn insert_post<T>(cache: &mut LruCache<String, T>, filename: &str, entry: T) {
+    // A feed scans every post. Evict the one just used instead of the next
+    // one in the scan, or a directory one over capacity can miss every time.
+    if cache.len() == cache.cap().get() && !cache.contains(filename) {
+        cache.pop_mru();
+    }
+    cache.put(filename.to_owned(), entry);
+}
+
 fn load_markdown(path: &Path, mode: BodyMode<'_>) -> Option<MarkdownPost> {
     let content = fs::read_to_string(path).ok()?;
     let filename = path.file_name()?.to_str()?;
+
+    // The filename supplies fallback titles and slugs. Always compare the freshly
+    // read source too, since edits can preserve both file size and timestamp.
+    let cacheable = matches!(mode, BodyMode::Full) && content.capacity() <= 32 * 1024;
+    if cacheable {
+        if let Some(post) = cached_post(filename, &content) {
+            return Some(post);
+        }
+    }
 
     let (frontmatter, markdown_content) = parse_frontmatter(&content);
 
@@ -416,7 +450,7 @@ fn load_markdown(path: &Path, mode: BodyMode<'_>) -> Option<MarkdownPost> {
         }
     };
 
-    Some(MarkdownPost {
+    let post = MarkdownPost {
         title,
         short_title,
         subtitle,
@@ -429,7 +463,19 @@ fn load_markdown(path: &Path, mode: BodyMode<'_>) -> Option<MarkdownPost> {
         social,
         series,
         series_order,
-    })
+    };
+
+    // Highlighting and tag splitting can expand even a small source substantially.
+    if cacheable
+        && post.content_html.len() + post.content_plain.len() <= 256 * 1024
+        && post.tags.len() <= 1024
+    {
+        let entry = (content, post.clone());
+        if let Ok(mut cache) = FULL_POSTS.lock() {
+            insert_post(&mut cache, filename, entry);
+        }
+    }
+    Some(post)
 }
 
 /// Load all markdown posts from the posts/ directory
@@ -683,6 +729,58 @@ i run [AS214806](https://bgp.tools/as/214806) (femboy cyber networks llc). i ann
         assert!(!excerpt.contains("WTF Namecheap"));
         assert!(excerpt
             .starts_with("i run AS214806 (femboy cyber networks llc). i announce 94.156.238.0/24"));
+    }
+
+    #[test]
+    fn full_scan_over_capacity_keeps_upcoming_posts() {
+        let mut cache = LruCache::new(NonZeroUsize::new(2).expect("positive capacity"));
+        insert_post(&mut cache, "a", 1);
+        insert_post(&mut cache, "b", 2);
+        insert_post(&mut cache, "c", 3);
+        assert_eq!(cache.get("a"), Some(&1));
+        insert_post(&mut cache, "b", 2);
+        assert_eq!(cache.get("c"), Some(&3));
+        insert_post(&mut cache, "b", 4);
+        assert_eq!(cache.get("c"), Some(&3));
+        assert_eq!(cache.get("b"), Some(&4));
+    }
+
+    #[test]
+    fn full_posts_follow_fresh_bytes_and_filename() -> std::io::Result<()> {
+        let id = uuid::Uuid::new_v4();
+        let dir = std::env::temp_dir().join(format!("zoa-feed-{id}"));
+        fs::create_dir(&dir)?;
+        let original = format!("original-{id}");
+        let updated = format!("renamed-{id}");
+        let path = dir.join(format!("{original}.md"));
+        let renamed = dir.join(format!("{updated}.md"));
+        fs::write(&path, "first")?;
+        let mut first = load_markdown_file(&path).expect("read original post");
+        first.title.clear();
+        let html = std::mem::take(&mut first.content_html);
+        let second = load_markdown_file(&path).expect("read original post again");
+        assert_eq!(second.title, original);
+        assert_eq!(second.content_html, html);
+
+        fs::write(&path, "other")?;
+        let edited = load_markdown_file(&path).expect("read same-size edit");
+        assert!(
+            edited.content_html.contains("other"),
+            "stale body after edit"
+        );
+        fs::rename(&path, &renamed)?;
+        assert!(load_markdown_file(&path).is_none(), "served a missing file");
+        let moved = load_markdown_file(&renamed).expect("read renamed post");
+        assert_eq!(moved.title, updated);
+        assert_eq!(moved.slug, updated);
+
+        fs::write(&renamed, [0xff])?;
+        assert!(
+            load_markdown_file(&renamed).is_none(),
+            "served invalid UTF-8"
+        );
+        fs::remove_file(renamed)?;
+        fs::remove_dir(dir)
     }
 
     #[test]
